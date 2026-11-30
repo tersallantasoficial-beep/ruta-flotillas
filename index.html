@@ -226,7 +226,17 @@ button,a,[role=button]{touch-action:manipulation;-webkit-tap-highlight-color:tra
   .notif[open]{animation:rf-hoja .3s cubic-bezier(.2,.8,.2,1)}}
 @keyframes rf-hoja{from{transform:translateY(100%)}}
 .ruta-m{height:min(52dvh,460px);background:var(--line)}.ruta-m:empty{display:none}
-.ruta-a{display:flex;gap:10px;flex-wrap:wrap;padding:14px 18px 18px}.ruta-a .btn{flex:1 1 140px;justify-content:center;text-align:center}
+.ruta-a{display:grid;gap:10px;padding:6px 18px 18px}.ruta-a .hint{margin:0}.ruta-a .nav2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ruta-a .btn{justify-content:center;text-align:center;min-height:48px}
+.ruta-alt{display:grid;gap:8px;padding:14px 18px 6px}.ruta-alt:empty{display:none}
+.r-msg{font-size:14px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--c,#1a73e8) 12%,transparent);border-left:4px solid var(--c,#1a73e8)}
+.ralt{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.ralt.sel{border-color:#1a73e8;background:color-mix(in srgb,#1a73e8 10%,var(--panel))}.ralt b{font-size:18px}.ralt .s{grid-column:1;font-size:13px;color:var(--muted)}
+.ralt .tag{grid-row:1/3;grid-column:2;display:grid;gap:4px;justify-items:end}.ralt .tag span{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.t-rap{background:#1a73e8;color:#fff}.t-traf{background:color-mix(in srgb,#d93025 16%,transparent);color:#d93025}.t-libre{background:color-mix(in srgb,#188038 16%,transparent);color:#188038}
+:is(.encurso,.fcurso) button.enruta{background:#1a73e8;color:#fff}
+.lleg{margin:auto;width:min(400px,calc(100vw - 32px))}.lleg-b{display:grid;gap:12px;justify-items:center;text-align:center;padding:26px 22px 22px}.lleg-b h2{margin:0;font-size:24px}.lleg-b p{margin:0}
+.lleg-ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:color-mix(in srgb,var(--st-vis) 18%,transparent);animation:latido 1.4s infinite}
+.lleg-b .btn{width:100%;justify-content:center;min-height:52px;font-size:17px}.notif-on{display:grid;gap:6px;margin:0 0 12px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--st-asig) 10%,transparent)}.ruta-a .btn{flex:1 1 140px;justify-content:center;text-align:center}
 @media (prefers-reduced-motion:reduce){.campana.urge .cb,.notif[open]{animation:none}}
 /* movimiento al crear las gráficas: solo cuando se abre una sección o cambia el periodo/la vista (clase .anim por 1.8 s) */
 @keyframes rf-crece{from{transform:scaleX(0)}}@keyframes rf-sube{from{transform:scaleY(0)}}
@@ -420,7 +430,7 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:cent
 :is(.encurso,.fcurso) .sub{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(.encurso,.fcurso) .go{margin-left:auto;flex:none;font-weight:700;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,currentColor 16%,transparent)}
 @keyframes latido{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){:is(.encurso,.fcurso) .pt{animation:none}}
+@media (prefers-reduced-motion:reduce){:is(.encurso,.fcurso) .pt,.lleg-ic{animation:none}}
 .fcurso{display:grid;margin-top:10px}.fcurso b{font-size:17px}.fcurso .crono{font-variant-numeric:tabular-nums}
 .card.curso{border:2px solid var(--st-vis)}
 .fab:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
@@ -889,9 +899,11 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
   <div class="notif-h"><h2 id="notifT">Avisos</h2><button type="button" class="ghost-x" id="notifX" aria-label="Cerrar avisos">✕</button></div>
   <div class="notif-b" id="notifB"></div>
 </dialog>
+<dialog class="notif lleg" id="llegada" aria-labelledby="llegT"><div class="lleg-b"><div class="lleg-ic" aria-hidden="true">📍</div><h2 id="llegT">Llegaste</h2><p class="hint" id="llegTx"></p><button type="button" class="btn pri" id="llegSi">Iniciar visita (check-in)</button><button type="button" class="btn" id="llegNo">Todavía no</button></div></dialog>
 <dialog class="notif ruta" id="ruta" aria-labelledby="rutaT">
   <div class="notif-h"><div><h2 id="rutaT">Cómo llegar</h2><span class="hint" id="rutaInfo"></span></div><button type="button" class="ghost-x" id="rutaX" aria-label="Cerrar mapa">✕</button></div>
   <div class="ruta-m" id="rutaMap"></div>
+  <div class="ruta-alt" id="rutaAlt" aria-live="polite"></div>
   <div class="ruta-a" id="rutaActs"></div>
 </dialog>
 <aside class="drawer" id="ficha" hidden aria-label="Ficha del cliente">
@@ -957,7 +969,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       <button class="btn pri" type="submit" style="padding:12px">Entrar</button>
       <span class="toast" id="lErr" role="alert" style="color:var(--st-esc)" hidden></span>
       <span class="hint" style="font-size:12px">¿No tienes acceso? Pídeselo a tu regional: las cuentas solo se crean por invitación.</span>
-      <span class="hint" style="font-size:11px">Versión 28 nov · ruta en la app · cronómetro</span>
+      <span class="hint" style="font-size:11px">Versión 30 nov · en ruta</span>
       <button type="button" class="btn" id="olvide" style="border:0;background:none;color:var(--muted);text-decoration:underline;padding:0;justify-self:start">Olvidé mi contraseña</button>
     </form>
     <form class="lg-card" id="passForm" hidden>
@@ -1011,7 +1023,7 @@ const corta=n=>n.replace(/^(Michelin Car Service - |BFGOODRICH )?(TERSA Llantas|
 const fk=k=>k==null?"—":(+k).toFixed(1);
 const dist=(a,b)=>{const t=x=>x*Math.PI/180,h=Math.sin(t(b.lat-a.lat)/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(t(b.lng-a.lng)/2)**2;return 2*6371*Math.asin(Math.sqrt(h))};
 let YOPOS=null; // ubicación del gerente cuando pide "ordenar por cercanía a mí"
-const MAPS_KEY="AIzaSyA4hOnicls42U71gVYeg3AcfuIDjFWoUa0"; // clave de navegador restringida a tersallantasoficial-beep.github.io y solo a Maps JavaScript API
+const MAPS_KEY="AIzaSyA4hOnicls42U71gVYeg3AcfuIDjFWoUa0"; // clave de navegador restringida al dominio; APIs: Maps JavaScript, Routes y Directions (respaldo)
 let GM=false;const GMI={};
 const cargarMaps=()=>new Promise(ok=>{if(!MAPS_KEY)return ok(false);
   window.gm_authFailure=()=>{GM=false;render()}; // clave inválida o dominio no autorizado: vuelve al esquema
@@ -1885,7 +1897,11 @@ function fichasComentarios(){const out=[],P=hilosC().filter(porResponder);
       nuevoComHTML()+E.map(h=>hiloHTML(h)).join("")))}
   return out}
 const nivelAv=()=>rol!=="reg"?"gerente":YO.rol==="admin"?"directivo":"regional";
-const fichasAvisos=()=>{const n=nivelAv();return[...fichasComentarios(),...(n==="gerente"?fichasGerente():n==="directivo"?fichasDirectivo():fichasRegional(SUC))]};
+const fichasAvisos=()=>{const n=nivelAv();return[...(n==="gerente"?[]:[fichaEquipo()].filter(Boolean)),...fichasComentarios(),...(n==="gerente"?fichasGerente():[...(n==="directivo"?fichasDirectivo():fichasRegional(SUC))])]};
+// regional / directivo: gerentes que salieron en ruta y llegaron (avisos en_ruta / llego)
+function fichaEquipo(){const A=AVS.filter(a=>a.tipo==="en_ruta"||a.tipo==="llego");if(!A.length)return null;const nl=A.filter(a=>!a.leido_en).length;
+  return F_("rev","🚗","--st-asig","Tu equipo en ruta",nl?`${nl} sin leer · últimos 7 días`:"Últimos 7 días",nl,
+    A.slice(0,12).map(a=>`<div class="nt-av${a.leido_en?" leido":""}"><b>${a.tipo==="llego"?"✅ ":"🚗 "}${esc(a.titulo)}</b><span>${esc(a.detalle||"")}</span><small>${hace(a.creado_en)}</small></div>`).join(""),nl?`<button type="button" class="btn" data-leer>Marcar como leídos</button>`:"")}
 function avisos(){
   const b=$("campana");b.hidden=!YO;if(b.hidden)return;
   const F=fichasAvisos(),urg=F.filter(f=>f.prio==="urg").reduce((t,f)=>t+f.n,0),nl=AVS.filter(a=>!a.leido_en).length;
@@ -1903,39 +1919,95 @@ function pintarAvisos(F=fichasAvisos()){
   if(!NTAB)NTAB=(T.find(([k])=>cnt(k))||T[0])[0];   // al abrir: la primera pestaña con algo
   const niv=nivelAv();
   $("notifT").textContent="Avisos";
-  $("notifB").innerHTML=`<p class="hint nt-quien">${niv==="gerente"?"Tus pendientes y las respuestas a lo que reportaste":niv==="directivo"?"Supervisión por regional y zona":"Lo que tienes que resolver o revisar con tus gerentes"}</p>
+  $("notifB").innerHTML=notifOnHTML()+`<p class="hint nt-quien">${niv==="gerente"?"Tus pendientes y las respuestas a lo que reportaste":niv==="directivo"?"Supervisión por regional y zona":"Lo que tienes que resolver o revisar con tus gerentes"}</p>
    <div class="nt-tabs" role="tablist">${T.map(([k,t])=>`<button type="button" role="tab" aria-selected="${k===NTAB}" data-ntab="${k}" class="${k}">${t}<b>${(tot(k)||cnt(k))>99?"99+":(tot(k)||cnt(k))}</b></button>`).join("")}</div>
    ${F.filter(f=>f.prio===NTAB).map(f=>`<section class="nt ficha" style="--c:var(${f.c})"><div class="nt-h"><span class="nt-ic">${f.ic}</span><div><b>${esc(f.t)}</b><span>${esc(f.sub)}</span></div>${f.n?`<b class="nt-n">${f.n}</b>`:""}</div>${f.body}${f.acc}</section>`).join("")||'<p class="empty">Nada en esta sección.</p>'}`;
 }
-// Cómo llegar: mapa dentro de la app con la ruta, tu ubicación en vivo y el tiempo estimado; la navegación paso a paso abre la app de Google Maps o Waze
-const RUTA={};
+// Notificaciones del sistema (sobre todo en PC): revisa cada minuto aunque la pestaña esté en segundo plano
+const puedeNotif=()=>"Notification" in window&&window.isSecureContext;
+function notifOnHTML(){if(!puedeNotif()||Notification.permission==="granted")return"";
+  return Notification.permission==="denied"?`<div class="notif-on"><b>🔕 Notificaciones bloqueadas en este navegador</b><span class="hint" style="margin:0">Para activarlas: toca el candado junto a la dirección → Notificaciones → Permitir, y recarga.</span></div>`
+    :`<div class="notif-on"><b>🔔 Recibe los avisos en tu pantalla</b><span class="hint" style="margin:0">Te aparecen en la esquina de la pantalla aunque estés en otra ventana. Solo deja Ruta Flotillas abierta en una pestaña.</span><button type="button" class="btn pri" data-notifon style="justify-self:start">Activar notificaciones</button></div>`}
+function notificar(t,b,tag){if(!puedeNotif()||Notification.permission!=="granted")return;try{const n=new Notification(t,{body:b,tag,icon:"apple-touch-icon.png"});n.onclick=()=>{window.focus();n.close();$("campana").click()}}catch(e){}}
+async function sondeo(){if(!YO)return;const desde=new Date(Date.now()-15*6e4).toISOString();
+  const[a,k]=await Promise.all([SB.from("avisos").select("id,tipo,titulo,detalle,cliente_id,creado_en,leido_en").gt("creado_en",desde).order("creado_en"),
+    SB.from("comentarios").select("*").eq("para",yoC()).gt("creado_en",desde).order("creado_en")]);
+  const na=(a.data||[]).filter(x=>!AVS.some(y=>y.id===x.id)),nk=(k.data||[]).filter(x=>!COMS.some(y=>y.id===x.id));
+  if(!na.length&&!nk.length)return;
+  AVS=[...na.slice().reverse(),...AVS];COMS.push(...nk);avisos();
+  na.forEach(x=>notificar(x.titulo,x.detalle||"","a"+x.id));nk.forEach(x=>notificar("Comentario de "+nomC(x.de)+" (urgente)",x.texto,"c"+x.id))}
+setInterval(()=>sondeo().catch(()=>{}),60000);
+// Cómo llegar / En ruta: mapa con tráfico y rutas alternas (marca la más rápida); para manejar abre Google Maps o Waze.
+// Al volver a la app, si estás a menos de 150 m del cliente, ofrece el check-in en un toque. Al salir se avisa al regional.
+const RUTA={},ENR_K="rf.enruta";let ENR=null;try{ENR=JSON.parse(localStorage.getItem(ENR_K))}catch(e){}
+function guardaENR(v){ENR=v;try{v?localStorage.setItem(ENR_K,JSON.stringify(v)):localStorage.removeItem(ENR_K)}catch(e){}barra();if(!$("ficha").hidden)ckBlock($("ficha").dataset.cli)}
+const enRuta=()=>{if(ENR&&(Date.now()-ENR.ini>4*36e5||!cli(ENR.cli)))guardaENR(null);return ENR&&!CHK[ENR.cli]?ENR:null};
+const minTx=m=>m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min";
+const etaTx=e=>e&&e.eta?"llegas ~"+hora(e.eta):"en camino";
 async function verRuta(id){const c=cli(id);if(!c)return;const d=$("ruta"),info=$("rutaInfo");
-  $("rutaT").textContent=c.nombre;$("rutaMap").innerHTML="";
-  const ok=c.lat!=null,ll=ok?`${c.lat},${c.lng}`:"";
-  $("rutaActs").innerHTML=ok?`<a class="btn pri" href="https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving" target="_blank" rel="noopener">Navegar con Google Maps</a><a class="btn" href="https://waze.com/ul?ll=${ll}&navigate=yes" target="_blank" rel="noopener">Navegar con Waze</a>`
+  $("rutaT").textContent=c.nombre;$("rutaMap").innerHTML="";$("rutaAlt").innerHTML="";RUTA.cli=id;RUTA.rs=null;RUTA.min=null;
+  const ok=c.lat!=null,ll=ok?`${c.lat},${c.lng}`:"",ya=ENR&&ENR.cli===id&&!CHK[id];
+  $("rutaActs").innerHTML=ok?`<p class="hint">${ya?"<b>Vas en ruta.</b> ":""}Para manejar te pasamos a Google Maps o Waze (te guían con voz). <b>Cuando llegues, regresa a Ruta Flotillas</b>: te pediremos el check-in con un toque.</p>
+    <div class="nav2"><a class="btn pri" data-nav="${id}" href="https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving" target="_blank" rel="noopener">${ya?"Seguir":"Iniciar ruta"} con Google Maps</a><a class="btn" data-nav="${id}" href="https://waze.com/ul?ll=${ll}&navigate=yes" target="_blank" rel="noopener">${ya?"Seguir":"Iniciar ruta"} con Waze</a></div>
+    ${ya?`<button type="button" class="btn" data-finruta style="min-height:40px">Cancelar ruta</button>`:""}`
     :`<a class="btn pri" href="${maps(c)}" target="_blank" rel="noopener">Buscar en Google Maps</a>`;
-  info.textContent=ok?(c.ciudad||""):"Este cliente aún no tiene ubicación; búscalo por nombre.";
-  d.showModal();if(!ok||!(GM||await cargarMaps()))return;
+  info.textContent=ok?"Calculando ruta con el tráfico de ahora…":"Este cliente aún no tiene ubicación; búscalo por nombre.";
+  d.showModal();if(!ok)return;if(!(GM||await cargarMaps())){info.textContent=c.ciudad||"";return}
   const pos={lat:c.lat,lng:c.lng},box=document.createElement("div");box.style.height="100%";$("rutaMap").appendChild(box);
   const map=new google.maps.Map(box,{center:pos,zoom:15,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false,gestureHandling:"greedy"});
+  new google.maps.TrafficLayer().setMap(map);   // calles en verde / naranja / rojo según el tráfico
   new google.maps.Marker({map,position:pos,title:c.nombre});
-  if(!navigator.geolocation)return;let yo=null;
+  if(!navigator.geolocation){info.textContent="Tu navegador no comparte ubicación.";return}let yo=null;
   RUTA.w=navigator.geolocation.watchPosition(p=>{const y={lat:p.coords.latitude,lng:p.coords.longitude},km=dist(y,pos);
-    if(!yo){yo=new google.maps.Marker({map,position:y,title:"Tú",icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:"#1a73e8",fillOpacity:1,strokeColor:"#fff",strokeWeight:3}});
+    if(!yo){yo=new google.maps.Marker({map,position:y,title:"Tú",zIndex:9,icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:"#1a73e8",fillOpacity:1,strokeColor:"#fff",strokeWeight:3}});
       const b=new google.maps.LatLngBounds();b.extend(pos);b.extend(y);if(km<80)map.fitBounds(b,40);trazar(map,y,pos,info)}else yo.setPosition(y);
-    if(!RUTA.ok)info.textContent=`Estás a ${km<1?Math.round(km*1000)+" m":fk(km)+" km"} en línea recta`},()=>{},{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
+    if(!RUTA.ok)info.textContent=`Estás a ${km<1?Math.round(km*1000)+" m":fk(km)+" km"} en línea recta`},()=>{info.textContent="Activa tu ubicación para ver la ruta y el tráfico."},{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
 }
-// Ruta por calles (Routes API; si la clave no la tiene, Directions; si tampoco, línea recta)
-async function trazar(map,o,d,info){RUTA.ok=false;const txt=(m,s)=>{RUTA.ok=true;const min=Math.round(s/60);
-    info.textContent=`${min<60?min+" min":Math.floor(min/60)+" h "+(min%60)+" min"} · ${(m/1000).toFixed(1)} km por calle`};
+// Rutas por calle con tráfico: Routes API (alternas); si la clave no la tiene, Directions; si tampoco, línea recta
+async function trazar(map,o,d,info){RUTA.ok=false;(RUTA.lines||[]).forEach(l=>l.setMap(null));RUTA.lines=[];
+  let rs=null;
   try{const {Route}=await google.maps.importLibrary("routes");
-    const r=(await Route.computeRoutes({origin:o,destination:d,travelMode:"DRIVING",fields:["path","distanceMeters","durationMillis"]})).routes?.[0];
-    if(r){r.createPolylines().forEach(l=>{l.setOptions({strokeColor:"#1a73e8",strokeWeight:6,strokeOpacity:.9});l.setMap(map)});txt(r.distanceMeters,r.durationMillis/1000);return}}catch(e){}
-  try{const r=await new google.maps.DirectionsService().route({origin:o,destination:d,travelMode:"DRIVING"});
-    new google.maps.DirectionsRenderer({map,directions:r,suppressMarkers:true,preserveViewport:true,polylineOptions:{strokeColor:"#1a73e8",strokeWeight:6}});
-    const l=r.routes[0].legs[0];txt(l.distance.value,l.duration.value);return}catch(e){}
-  new google.maps.Polyline({map,path:[o,d],strokeOpacity:0,icons:[{icon:{path:"M 0,-1 0,1",strokeOpacity:.8,strokeColor:"#1a73e8",scale:3},offset:"0",repeat:"14px"}]});
-}
+    const q={origin:o,destination:d,travelMode:"DRIVING",routingPreference:"TRAFFIC_AWARE",computeAlternativeRoutes:true,departureTime:new Date()};
+    let out;try{out=await Route.computeRoutes({...q,fields:["path","distanceMeters","durationMillis","staticDurationMillis","description"]})}
+    catch(e){out=await Route.computeRoutes({...q,fields:["path","distanceMeters","durationMillis"]})}
+    rs=(out.routes||[]).map(x=>({path:x.path.map(p=>({lat:p.lat,lng:p.lng})),m:x.distanceMeters,s:x.durationMillis/1000,s0:x.staticDurationMillis!=null?x.staticDurationMillis/1000:null,via:x.description||""}))}catch(e){}
+  if(!rs||!rs.length)try{const r=await new google.maps.DirectionsService().route({origin:o,destination:d,travelMode:"DRIVING",provideRouteAlternatives:true,drivingOptions:{departureTime:new Date(),trafficModel:"bestguess"}});
+    rs=r.routes.map(x=>{const l=x.legs[0];return{path:x.overview_path,m:l.distance.value,s:(l.duration_in_traffic||l.duration).value,s0:l.duration_in_traffic?l.duration.value:null,via:x.summary||""}})}catch(e){}
+  if(!rs||!rs.length){new google.maps.Polyline({map,path:[o,d],strokeOpacity:0,icons:[{icon:{path:"M 0,-1 0,1",strokeOpacity:.8,strokeColor:"#1a73e8",scale:3},offset:"0",repeat:"14px"}]});return}
+  rs.sort((a,b)=>a.s-b.s);RUTA.rs=rs;RUTA.map=map;RUTA.ok=true;RUTA.min=Math.round(rs[0].s/60);
+  if(ENR&&ENR.cli===RUTA.cli&&!ENR.eta)guardaENR({...ENR,eta:Date.now()+rs[0].s*1000});
+  info.textContent=`${minTx(RUTA.min)} por la ruta más rápida · llegas ~${hora(Date.now()+rs[0].s*1000)}`;
+  selRuta(0)}
+const retraso=x=>x.s0==null?null:Math.max(0,Math.round((x.s-x.s0)/60));
+function selRuta(i){const rs=RUTA.rs;if(!rs)return;RUTA.sel=i;(RUTA.lines||[]).forEach(l=>l.setMap(null));
+  RUTA.lines=rs.map((x,k)=>{const l=new google.maps.Polyline({map:RUTA.map,path:x.path,strokeColor:k===i?"#1a73e8":"#8a94a6",strokeOpacity:k===i?.95:.7,strokeWeight:k===i?7:5,zIndex:k===i?3:1});l.addListener("click",()=>selRuta(k));return l});
+  const t0=retraso(rs[0]),ahorro=rs.length>1?Math.round((rs[1].s-rs[0].s)/60):0;
+  const msg=t0>=5?`<div class="r-msg" style="--c:#d93025">🚦 <b>Hay tráfico en el camino (+${t0} min).</b> Te marcamos la ruta más despejada.</div>`
+    :ahorro>=2?`<div class="r-msg">✅ <b>La ruta marcada es la más rápida ahora:</b> ${ahorro} min menos que la otra opción.</div>`
+    :t0!=null?`<div class="r-msg" style="--c:#188038">✅ <b>Tráfico fluido.</b> Sin retrasos en la ruta.</div>`:"";
+  $("rutaAlt").innerHTML=msg+rs.slice(0,3).map((x,k)=>{const tr=retraso(x);
+    return `<button type="button" class="ralt${k===i?" sel":""}" data-ralt="${k}" aria-pressed="${k===i}"><span><b>${minTx(Math.round(x.s/60))}</b> · llegas ~${hora(Date.now()+x.s*1000)}</span>
+      <span class="s">${x.via?"Por "+esc(x.via)+" · ":""}${(x.m/1000).toFixed(1)} km</span>
+      <span class="tag">${k===0?'<span class="t-rap">Más rápida</span>':""}${tr==null?"":tr>=3?`<span class="t-traf">+${tr} min por tráfico</span>`:'<span class="t-libre">Sin tráfico</span>'}</span></button>`}).join("")+
+    (rs.length>1?`<p class="hint" style="margin:0">Google Maps y Waze vuelven a calcular con el tráfico al abrirse.</p>`:"")}
+$("rutaAlt").addEventListener("click",e=>{const b=e.target.closest("[data-ralt]");if(b)selRuta(+b.dataset.ralt)});
+// Iniciar ruta: guarda el estado, avisa al regional y abre la app de navegación (el enlace abre solo, sin esperar)
+$("rutaActs").addEventListener("click",e=>{
+  if(e.target.closest("[data-finruta]")){guardaENR(null);$("ruta").close();return}
+  const a=e.target.closest("[data-nav]");if(!a)return;const id=a.dataset.nav,nuevo=!(ENR&&ENR.cli===id);
+  guardaENR({cli:id,ini:nuevo?Date.now():ENR.ini,eta:RUTA.rs?Date.now()+RUTA.rs[0].s*1000:null});
+  if(nuevo)SB.rpc("iniciar_ruta",{cliente:id,min_estimados:RUTA.min}).then(()=>{},()=>{});
+  setTimeout(()=>$("ruta").close(),300)});
+// ¿Ya llegó? Al volver a la app y cada 20 s mientras está abierta
+let LLEG=false;
+function revisaLlegada(){const e=enRuta();if(!e||document.hidden||LLEG||(e.snooze||0)>Date.now()||!navigator.geolocation)return;const c=cli(e.cli);if(!c||c.lat==null)return;
+  LLEG=true;navigator.geolocation.getCurrentPosition(p=>{LLEG=false;const m=Math.round(dist({lat:p.coords.latitude,lng:p.coords.longitude},{lat:c.lat,lng:c.lng})*1000);
+    if(m>150||$("llegada").open||!enRuta())return;
+    $("llegT").textContent="Llegaste a "+c.nombre;$("llegTx").textContent=`Estás a ${m} m. Inicia la visita para que se mida el tiempo.`;
+    $("llegSi").dataset.cli=c.id;if($("ruta").open)$("ruta").close();$("llegada").showModal();$("llegSi").focus()},()=>{LLEG=false},{enableHighAccuracy:true,maximumAge:10000,timeout:15000})}
+setInterval(revisaLlegada,20000);
+$("llegSi").onclick=()=>{const id=$("llegSi").dataset.cli;$("llegada").close();abrir(id);checkin(id)};
+$("llegNo").onclick=()=>{$("llegada").close();if(ENR)guardaENR({...ENR,snooze:Date.now()+10*6e4})};
 $("ruta").addEventListener("close",()=>{if(RUTA.w!=null)navigator.geolocation.clearWatch(RUTA.w);RUTA.w=null;$("rutaMap").innerHTML=""});
 $("rutaX").onclick=()=>$("ruta").close();
 $("ruta").addEventListener("click",e=>{if(e.target===$("ruta"))$("ruta").close()});
@@ -1945,6 +2017,7 @@ $("notifX").onclick=()=>$("notif").close();
 $("notif").addEventListener("close",()=>{LISTOS.length=0});
 $("notif").addEventListener("click",async e=>{const d=$("notif");
   if(e.target===d){d.close();return}   // clic fuera del panel
+  if(e.target.closest("[data-notifon]")){Notification.requestPermission().then(()=>{pintarAvisos();if(Notification.permission==="granted")notificar("Notificaciones activadas","Te avisaremos aquí aunque tengas otra ventana abierta.","prueba")});return}
   if(e.target.closest("[data-id]")){d.close();return}  // «Abrir ficha» lo abre el manejador general
   const tb=e.target.closest("[data-ntab]");if(tb){NTAB=tb.dataset.ntab;pintarAvisos();return}
   const nv=e.target.closest("[data-nv]");if(nv){const[k,el]=nv.dataset.nv.split(":");d.close();verSec(k);$(el).scrollIntoView({behavior:"smooth",block:"start"});return}
@@ -2382,13 +2455,14 @@ const SIN_GPS="Necesitas compartir tu ubicación. En iPhone: <b>Ajustes → Priv
 // paso 1 de la visita: check-in al llegar (misma validación GPS de 300 m)
 const TARDE=90,minDe=k=>Math.max(0,Math.round((Date.now()-new Date(k.inicio))/60000));
 // barra fija con cada visita abierta: siempre a la vista para no olvidar el check-out
-function barra(){const el=$("enCurso"),ks=YO?Object.values(CHK).filter(k=>cli(k.cliente_id)):[];el.hidden=!ks.length;
-  el.innerHTML=ks.map(k=>{const c=cli(k.cliente_id),min=minDe(k),t=min>=TARDE;
+function barra(){const el=$("enCurso"),ks=YO?Object.values(CHK).filter(k=>cli(k.cliente_id)):[],er=YO?enRuta():null;el.hidden=!ks.length&&!er;
+  el.innerHTML=(er?`<button type="button" class="enruta" data-enruta="${er.cli}"><span class="pt" aria-hidden="true"></span><span style="min-width:0"><b>En ruta · ${etaTx(er)}</b><span class="sub">${esc(cli(er.cli).nombre)}</span></span><span class="go">Ver ruta</span></button>`:"")+ks.map(k=>{const c=cli(k.cliente_id),min=minDe(k),t=min>=TARDE;
     return `<button type="button" data-curso="${c.id}" class="${t?"tarde":""}"><span class="pt" aria-hidden="true"></span><span style="min-width:0"><b>${t?"¿Ya terminaste?":"Visita en curso"} · ${min} min</b><span class="sub">${esc(c.nombre)}</span></span><span class="go">Terminar visita</span></button>`}).join("");
-  const h=ks.length?el.offsetHeight:0;document.body.style.paddingBottom=h?h+100+"px":"";document.body.style.setProperty("--barra",h?h+8+"px":"0px")}
-$("enCurso").addEventListener("click",e=>{const b=e.target.closest("[data-curso]");if(!b)return;abrir(b.dataset.curso);$("fCk").scrollIntoView({block:"start"})});
+  const h=ks.length||er?el.offsetHeight:0;document.body.style.paddingBottom=h?h+100+"px":"";document.body.style.setProperty("--barra",h?h+8+"px":"0px")}
+$("enCurso").addEventListener("click",e=>{const r=e.target.closest("[data-enruta]");if(r){verRuta(r.dataset.enruta);return}const b=e.target.closest("[data-curso]");if(!b)return;abrir(b.dataset.curso);$("fCk").scrollIntoView({block:"start"})});
 setInterval(()=>{barra();const id=$("ficha").dataset.cli;if(!$("ficha").hidden&&CHK[id])ckBlock(id)},30000);
-function ckBlock(id){const k=CHK[id],el=$("fCk");$("fBody").hidden=!k;$("fCurso").hidden=!k;
+function ckBlock(id){const k=CHK[id],el=$("fCk"),er=enRuta();$("fBody").hidden=!k;$("fCurso").hidden=!k&&!(er&&er.cli===id);
+  if(!k&&er&&er.cli===id){$("fCurso").innerHTML=`<button type="button" class="enruta"><span class="pt" aria-hidden="true"></span><span style="min-width:0"><b>En ruta · ${etaTx(er)}</b><span class="sub">Al llegar toca «Llegué» aquí abajo</span></span><span class="go">Ver ruta</span></button>`;$("fCurso").firstChild.onclick=()=>verRuta(id)}
   if(!k){el.innerHTML=`<div class="hint">Al llegar con el cliente toca «Llegué». Al terminar llenas la visita y tocas «Terminar visita»: así se mide cuánto duró.</div><button class="btn pri" type="button" id="fLlegue" style="justify-self:start">Llegué: iniciar visita (check-in)</button>`;$("fLlegue").onclick=()=>checkin(id);return}
   const min=minDe(k),t=min>=TARDE;
   el.innerHTML=`<div class="aviso" style="--c:var(${t?"--st-esc":"--st-vis"})">Visita en curso desde las ${hora(k.inicio)}. Al terminar, llena lo de abajo y toca «Terminar visita».</div>`;
@@ -2406,7 +2480,7 @@ async function checkin(id,pin){const t=$("toast"),b=$("fLlegue");b.disabled=true
     if(fr){t.innerHTML=`Estás a <b>${mts(+fr[1])}</b> de ${esc(cli(id).nombre)}. Para iniciar la visita tienes que estar a menos de ${mts(+fr[2])} del cliente.<br><button class="btn" type="button" id="fPin" style="margin-top:8px">Estoy en el lugar: la ubicación del cliente está mal</button>`;
       t.style.color="var(--st-esc)";$("fPin").onclick=()=>checkin(id,true);return}
     t.innerHTML=/UBICACION_REQUERIDA/.test(error.message||"")?SIN_GPS:"No se pudo hacer el check-in: "+esc(error.message||"revisa tu conexión")+". Intenta de nuevo.";t.style.color="var(--st-esc)";return}
-  CHK[id]=data;CKS.push(data);ckBlock(id);render();
+  data.inicio=data.inicio||new Date().toISOString();CHK[id]=data;CKS.push(data);if(ENR&&ENR.cli===id)guardaENR(null);ckBlock(id);render();
   t.textContent="Check-in hecho: llegaste a las "+hora(data.inicio)+vtTxt(data);t.style.color="var(--st-vis)"}
 // paso 2: check-out = guardar la visita ligada a su check-in (la base calcula la duración)
 $("form").addEventListener("submit",async e=>{e.preventDefault();
@@ -2489,7 +2563,7 @@ $("passForm").addEventListener("submit",async e=>{e.preventDefault();const a=$("
   $("passForm").hidden=true;$("loginForm").hidden=false;history.replaceState(null,"",location.pathname);entrar()});
 $("salir").onclick=async()=>{setTimeout(pintarTema,50);cerrar();cerrarAlta();$("fab").hidden=true;CHK={};$("enCurso").hidden=true;document.body.style.paddingBottom="";document.body.style.setProperty("--barra","0px");await SB.auth.signOut();YO=null;$("login").hidden=false;$("app").hidden=true;$("app").inert=true};
 // al volver a la pestaña se actualiza lo que otros registraron
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&YO)recargar($("ficha").hidden?null:$("ficha").dataset.cli)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&YO){recargar($("ficha").hidden?null:$("ficha").dataset.cli);setTimeout(revisaLlegada,800)}});
 (async()=>{const{data:{session}}=await SB.auth.getSession();
   if(session&&tipoLink){$("loginForm").hidden=true;$("passForm").hidden=false;
     if(tipoLink==="recovery"){$("pLbl").textContent="Recuperar acceso";$("pTit").innerHTML="Nueva <span>contraseña</span>";$("pHint").textContent="Elige una contraseña nueva para tu cuenta."}
