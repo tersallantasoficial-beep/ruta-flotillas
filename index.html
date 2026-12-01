@@ -622,7 +622,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
 .mstat,.ana-box,.pf{background:linear-gradient(160deg,color-mix(in srgb,var(--panel) 55%,var(--soft)),var(--soft));border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--hi),0 1px 2px rgba(15,27,45,.05)}
 .mstat{border-radius:14px}.ana-box{border-radius:16px}
 .mstat .num,.pf-sc b{letter-spacing:-.02em}
-.seg,.sel,.search,.fechas input{background:color-mix(in srgb,var(--panel) 82%,transparent);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);border-color:var(--edge);box-shadow:inset 0 1px 0 var(--hi),var(--shadow)}
+.seg,.sel,.search,.fechas input{background:var(--panel);border-color:var(--edge);box-shadow:inset 0 1px 0 var(--hi),var(--shadow)}
 .ghero{background:radial-gradient(520px 260px at 92% 0%,rgba(242,183,5,.22),transparent 60%),radial-gradient(600px 300px at 0% 100%,rgba(91,147,240,.26),transparent 65%),linear-gradient(150deg,#1a3157,#0f1b2d);color:#fff;--panel:#fff;--ink:#0f1b2d;border:1px solid rgba(255,255,255,.08)}
 .ghero,.mod.hero{--st-vis:#34c28a;--st-esc:#f06a6a;--warn:#f0a43a;--st-asig:#7fb0ff;--on-vis:#0f1b2d}
 /* tarjeta principal del regional: misma atmósfera que el login (oscura con brillo), en claro y oscuro */
@@ -969,7 +969,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       <button class="btn pri" type="submit" style="padding:12px">Entrar</button>
       <span class="toast" id="lErr" role="alert" style="color:var(--st-esc)" hidden></span>
       <span class="hint" style="font-size:12px">¿No tienes acceso? Pídeselo a tu regional: las cuentas solo se crean por invitación.</span>
-      <span class="hint" style="font-size:11px">Versión 30 nov · app</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
+      <span class="hint" style="font-size:11px">Versión 30 nov · rápida</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
       <button type="button" class="btn" id="olvide" style="border:0;background:none;color:var(--muted);text-decoration:underline;padding:0;justify-self:start">Olvidé mi contraseña</button>
     </form>
     <form class="lg-card" id="passForm" hidden>
@@ -1051,7 +1051,7 @@ function resumenDe(v){
   return `${v.contacto.replace("Me atendió","Atendió")}${v.contacto_nombre?" ("+v.contacto_nombre+(v.contacto_puesto?", "+v.contacto_puesto:"")+")":""}. ${v.unidades?"Flota "+v.unidades:""}${tp.length?" ("+tp.join(", ")+")":""}.${nd.length?" Necesita: "+nd.join(", ")+".":""}${v.proveedor?" Proveedor: "+v.proveedor+".":""}${v.forma_pago?" Pagaría: "+v.forma_pago.toLowerCase()+".":""}${v.siguiente_paso?" Siguiente paso: "+v.siguiente_paso+".":""}${v.comentario?" "+v.comentario:""}`;
 }
 const cotDe=x=>({dbid:x.id,id:x.folio,factura:x.factura,cli:x.cliente_id,fecha:x.fecha,monto:+x.monto,estado:x.estado,ganado:x.monto_ganado==null?0:+x.monto_ganado,motivo:x.motivo,cierre:x.cerrada_en,pago:x.forma_pago,linea:!!x.linea_autorizada,ini:x.tramite_inicio,docsOk:x.docs_completos,fin:x.tramite_fin,res:x.credito_result,docs:x.documentos||{}});
-async function cargar(){
+async function cargar(){ULT_CARGA=Date.now();
   const[s,c,v,q]=await Promise.all([todo("sucursales","*"),
     todo("clientes","id,empresa,giro,tipo,latitud,longitud,link_maps,ciudad,unidades_flota,id_sucursal,km_sucursal,estatus,semanas_arrastre,intentos,horario_sugerido,motivo_escalado,revisar_ubicacion,codigo_erp,razon_social,ultima_compra,areas_cobertura,cuenta_id,creado_en,observaciones,observaciones_por,observaciones_en,linea_autorizada,linea_desde,actualizado_en"),
     todo("visitas",COLS_VIS,q=>q.gte("fecha",DESDE_VIS())),todo("cotizaciones","*")]);
@@ -1080,7 +1080,7 @@ async function cargar(){
   // sucursal que ATIENDE: la responsable si la cuenta es centralizada
   for(const c of CL){const k=CUENTAS[c.cuenta];c.at=k&&k.modo==="centralizada"&&k.sucursal_resp?k.sucursal_resp:c.suc.id}
   IX=Object.fromEntries(CL.map(x=>[x.id,x]));
-  ULTV=VPOR=null;
+  ULTV=VPOR=null;RIX.clear();
   VISITAS=v.filter(x=>IX[x.cliente_id]).map(x=>({cli:x.cliente_id,fecha:new Date(x.fecha).toLocaleDateString("en-CA"),res:resDe(x),com:resumenDe(x),ver:x.verificacion,dist:x.distancia_m,tipoV:x.tipo_visita,correo:x.correo,dur:x.duracion_min,pago:x.forma_pago}));
   COTS=q.filter(x=>IX[x.cliente_id]).map(cotDe);
   // pidió cotización en su última visita con interés y todavía no se le registra una
@@ -1137,7 +1137,13 @@ const dias=()=>Math.round((new Date(hasta)-new Date(desde))/864e5)+1;
 const enVista=(x,v=$("vista").value)=>v==="all"||(v.startsWith("z:")?x.reg===v.slice(2):x.id===v); // x = sucursal
 const zonaNom=r=>r?NOMS[r]||nombreDe(r):"Sin regional";
 const metaRango=()=>Math.max(1,Math.round(dias()/7*10)); // meta de 10 por semana, prorrateada al periodo
-const visitasDe=(ids,a=desde,b=hasta)=>VISITAS.filter(x=>x.fecha>=a&&x.fecha<=b&&ids.has(x.cli));
+// índice por fecha: cada arreglo se ordena una vez y un periodo se corta con búsqueda binaria (antes se recorría todo en cada consulta)
+const RIX=new Map();
+function enRango(arr,tag,k,a,b){let ix=RIX.get(tag);
+  if(!ix||ix.src!==arr||ix.n!==arr.length){const o=arr.filter(x=>x[k]).sort((x,y)=>x[k]<y[k]?-1:x[k]>y[k]?1:0);ix={src:arr,n:arr.length,o,f:o.map(x=>x[k])};RIX.set(tag,ix)}
+  const bs=(v,alto)=>{let lo=0,hi=ix.f.length;while(lo<hi){const m=(lo+hi)>>1;if(alto?ix.f[m]<=v:ix.f[m]<v)lo=m+1;else hi=m}return lo};
+  return ix.o.slice(bs(a,false),bs(b,true))}
+const visitasDe=(ids,a=desde,b=hasta)=>enRango(VISITAS,"v","fecha",a,b).filter(x=>ids.has(x.cli));
 const semaforo=(n,m)=>n/m>=.7?["--st-vis","En ruta"]:n/m>=.4?["--warn","Atrasado"]:["--st-esc","Crítico"];
 const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 const fecha=f=>{const[,m,d]=f.split("-");return `${+d} ${MES[m-1]}`};
@@ -1178,7 +1184,10 @@ function mapa(svgId,pts,sucs,hi){
   if(sec&&SEC&&sec.dataset.sec!==SEC){MAPAPEND[svgId]=[pts,sucs,hi];return}
   delete MAPAPEND[svgId];
   pts=pts.filter(c=>c.lat!=null&&(enVista(c.suc,hi)));
-  ocultos=0;if(pts.length>MAX_PUNTOS){const n=pts.length;pts=pts.filter(c=>c.st!=="disp");ocultos=n-pts.length}
+  ocultos=0;if(pts.length>MAX_PUNTOS){const n=pts.length;pts=pts.filter(c=>c.st!=="disp");
+    // si aun así son demasiados (vista de toda la empresa), se queda con los de más prioridad: el mapa de Google se traba con miles de puntos
+    if(pts.length>MAX_PUNTOS){const PR={esc:0,reint:1,asig:2,seg:3,vis:4,act:5};pts=pts.slice().sort((x,y)=>(PR[x.st]??9)-(PR[y.st]??9)).slice(0,MAX_PUNTOS)}
+    ocultos=n-pts.length}
   if(GM&&window.google&&google.maps){svg.toggleAttribute("hidden",true);return gmapa(svgId,pts,sucs,hi)} // en SVG no existe .hidden
   svg.toggleAttribute("hidden",false);if(GMI[svgId])GMI[svgId].div.hidden=true;
   pts=pts.filter(p=>p.lat!=null);sucs=sucs.filter(x=>x.lat!=null);
@@ -1233,8 +1242,9 @@ let anaM="vis",alTodas=false;
 document.addEventListener("click",e=>{if(e.target.closest("[data-al]")){alTodas=!alTodas;render()}});
 function analitica(list,ids,sucs){
   const n=dias(),pa=addDias(desde,-n),pb=addDias(desde,-1),en=(f,a,b)=>!!f&&f>=a&&f<=b,sum=(a,k)=>a.reduce((t,x)=>t+(k?x[k]:x),0);
-  const V=(a,b)=>visitasDe(ids,a,b),Q=(a,b)=>COTS.filter(q=>ids.has(q.cli)&&en(q.fecha,a,b)),G=(a,b)=>COTS.filter(q=>ids.has(q.cli)&&q.estado==="ganada"&&en(q.cierre,a,b));
-  const cerr=(a,b)=>COTS.filter(q=>ids.has(q.cli)&&q.estado!=="abierta"&&en(q.cierre,a,b));
+  const qF=(a,b)=>enRango(COTS,"qf","fecha",a,b),qC=(a,b)=>enRango(COTS,"qc","cierre",a,b);
+  const V=(a,b)=>visitasDe(ids,a,b),Q=(a,b)=>qF(a,b).filter(q=>ids.has(q.cli)),G=(a,b)=>qC(a,b).filter(q=>ids.has(q.cli)&&q.estado==="ganada");
+  const cerr=(a,b)=>qC(a,b).filter(q=>ids.has(q.cli)&&q.estado!=="abierta");
   const v1=V(desde,hasta),v0=V(pa,pb),q1=Q(desde,hasta),q0=Q(pa,pb),g1=G(desde,hasta),g0=G(pa,pb),c1=cerr(desde,hasta),c0=cerr(pa,pb);
   const tasa=(g,c)=>c.length?g.length/c.length*100:null,sit=v=>v.length?v.filter(x=>x.ver==="en_sitio"||x.ver==="ubicacion_nueva").length/v.length*100:null;
   const dur=v=>{const d=v.filter(x=>x.dur!=null);return d.length?sum(d,"dur")/d.length:null};
@@ -1245,7 +1255,7 @@ function analitica(list,ids,sucs){
   const K=[["Visitas (todas)",v1.length,v0.length,x=>x.toLocaleString("es-MX")],["Cotizado",sum(q1,"monto"),sum(q0,"monto"),corto],["Vendido",sum(g1,"ganado"),sum(g0,"ganado"),corto],
     ["Tasa de cierre",tasa(g1,c1),tasa(g0,c0),x=>Math.round(x)+"%",1],["Visitas en sitio (GPS)",sit(v1),sit(v0),x=>Math.round(x)+"%",1],["Duración promedio",dur(v1),dur(v0),x=>Math.round(x)+" min",0,1]];
   // el mismo resumen separado: esfuerzo en clientes nuevos (prospectos) contra clientes activos
-  const porTipo=(S,nom,col,fr=null)=>{const Vs=(a,b)=>visitasDe(S,a,b),Qs=(a,b)=>COTS.filter(q=>S.has(q.cli)&&en(q.fecha,a,b)),Gs=(a,b)=>COTS.filter(q=>S.has(q.cli)&&q.estado==="ganada"&&en(q.cierre,a,b)),Cs=(a,b)=>COTS.filter(q=>S.has(q.cli)&&q.estado!=="abierta"&&en(q.cierre,a,b));
+  const porTipo=(S,nom,col,fr=null)=>{const Vs=(a,b)=>visitasDe(S,a,b),Qs=(a,b)=>qF(a,b).filter(q=>S.has(q.cli)),Gs=(a,b)=>qC(a,b).filter(q=>S.has(q.cli)&&q.estado==="ganada"),Cs=(a,b)=>qC(a,b).filter(q=>S.has(q.cli)&&q.estado!=="abierta");
     const vv=Vs(desde,hasta).length,r=[["Visitas",vv,Vs(pa,pb).length,x=>x.toLocaleString("es-MX")],["Cotizado",sum(Qs(desde,hasta),"monto"),sum(Qs(pa,pb),"monto"),corto],["Vendido",sum(Gs(desde,hasta),"ganado"),sum(Gs(pa,pb),"ganado"),corto],["Tasa de cierre",tasa(Gs(desde,hasta),Cs(desde,hasta)),tasa(Gs(pa,pb),Cs(pa,pb)),x=>Math.round(x)+"%",1]];
     return `<div class="tipo-card" style="--c:var(${col})"><div class="tipo-h"><span class="chip" style="--c:var(${col})">${nom}</span><span class="hint">${S.size.toLocaleString("es-MX")} en cartera${fr!=null?` · ${fr.toLocaleString("es-MX")} en frío`:""} · ${v1.length?Math.round(vv/v1.length*100):0}% de las visitas</span></div>${r.map(([l,a,b,f,pts])=>`<div class="tipo-row"><span>${l}</span><b class="num">${a==null?"—":f(a)}</b>${delta(a,b,pts)}</div>`).join("")}</div>`};
   $("anaTipo").innerHTML=porTipo(new Set(list.filter(prosp).map(c=>c.id)),"Prospectos · clientes nuevos","--st-asig",list.filter(frio).length)+porTipo(new Set(list.filter(c=>!prosp(c)).map(c=>c.id)),"Clientes activos","--st-act");
@@ -1451,7 +1461,7 @@ function renderR(){
 
   mapa("mapa",CL,SUC,v);
   const unid=list.filter(c=>c.st==="vis"||c.st==="seg").reduce((a,c)=>a+(c.flota||0),0);
-  $("mapBadge").innerHTML=ocultos?`<span class="lbl">${ocultos.toLocaleString("es-MX")} disponibles ocultos</span><span style="font-size:12px">Elige una sucursal para verlos</span>`:`<span class="lbl">Unidades registradas en visitas</span><b class="num">${unid.toLocaleString("es-MX")}</b>`;
+  $("mapBadge").innerHTML=ocultos?`<span class="lbl">${ocultos.toLocaleString("es-MX")} clientes ocultos en el mapa</span><span style="font-size:12px">Elige una sucursal para verlos</span>`:`<span class="lbl">Unidades registradas en visitas</span><b class="num">${unid.toLocaleString("es-MX")}</b>`;
 
   $("rankHint").textContent=`Meta ${m} · ${rangoTxt()}`;
   const rk=SUC.map(x=>{const vv=visitasDe(new Set(CL.filter(c=>c.at===x.id&&prosp(c)).map(c=>c.id))),nn=vv.length,ok=vv.filter(z=>z.ver==="en_sitio"||z.ver==="ubicacion_nueva").length;return{x,nn,pv:nn?Math.round(ok/nn*100):null}}).sort((a,b)=>b.nn-a.nn);
@@ -2053,7 +2063,8 @@ let tAnim=0;
 function animar(){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   const b=document.body;b.classList.remove("anim");void b.offsetWidth;b.classList.add("anim");clearTimeout(tAnim);tAnim=setTimeout(()=>b.classList.remove("anim"),1900);
-  const vis=[...document.querySelectorAll("#vReg [data-sec]:not(.fuera) .num,#vGer [data-sec]:not(.fuera) .num")].filter(e=>e.offsetParent&&!e.children.length);
+  // solo las cifras que están en pantalla, máximo 40 (con cientos se trababa la página casi un segundo)
+  const vis=[...document.querySelectorAll("#vReg [data-sec]:not(.fuera) .num,#vGer [data-sec]:not(.fuera) .num")].filter(e=>{if(e.children.length)return false;const r=e.getBoundingClientRect();return r.height&&r.bottom>0&&r.top<innerHeight}).slice(0,40);
   const t0=performance.now(),D=900;
   const A=vis.map(e=>{const m=e.textContent.match(/^(\D*?)(\d[\d,]*(?:\.\d+)?)([\s\S]*)$/);if(!m)return null;
     const n=+m[2].replace(/,/g,""),dec=(m[2].split(".")[1]||"").length,coma=m[2].includes(",");return{e,pre:m[1],n,dec,coma,post:m[3],fin:e.textContent}}).filter(Boolean);
@@ -2356,7 +2367,7 @@ async function cotAccion(a){
     // RLS no marca error si no deja cambiar el renglón: solo regresa 0 renglones
     if(!data||!data.length){cotBlock(id);return err("No se guardó: tu usuario no tiene permiso de cambiar esta cotización.")}
     // se muestra al instante con lo que regresó la base; el resto de la página se actualiza por detrás
-    const nq=cotDe(data[0]),i=COTS.findIndex(x=>x.dbid===nq.dbid);i<0?COTS.push(nq):COTS[i]=nq;
+    const nq=cotDe(data[0]),i=COTS.findIndex(x=>x.dbid===nq.dbid);i<0?COTS.push(nq):COTS[i]=nq;RIX.clear();
     cotModo=null;cotBlock(id);recargar(id);
   }catch(x){cotBlock(id);err("No se guardó: "+(x&&x.message||x))}
 }
@@ -2580,7 +2591,10 @@ $("passForm").addEventListener("submit",async e=>{e.preventDefault();const a=$("
   $("passForm").hidden=true;$("loginForm").hidden=false;history.replaceState(null,"",location.pathname);entrar()});
 $("salir").onclick=async()=>{if(PUSH_TOK){await SB.rpc("quitar_dispositivo",{token:PUSH_TOK}).then(()=>{},()=>{});PUSH_TOK=null;PUSH_OK=false}setTimeout(pintarTema,50);cerrar();cerrarAlta();$("fab").hidden=true;CHK={};$("enCurso").hidden=true;document.body.style.paddingBottom="";document.body.style.setProperty("--barra","0px");await SB.auth.signOut();YO=null;$("login").hidden=false;$("app").hidden=true;$("app").inert=true};
 // al volver a la pestaña se actualiza lo que otros registraron
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&YO){recargar($("ficha").hidden?null:$("ficha").dataset.cli);setTimeout(revisaLlegada,800)}});
+// al volver a la pestaña: recarga los datos solo si pasaron 5 min (recargar todo en cada cambio de pestaña trababa la página con muchos clientes)
+let ULT_CARGA=Date.now();
+document.addEventListener("visibilitychange",()=>{if(document.hidden||!YO)return;setTimeout(revisaLlegada,800);
+  if(Date.now()-ULT_CARGA<5*6e4)return;ULT_CARGA=Date.now();recargar($("ficha").hidden?null:$("ficha").dataset.cli)});
 (async()=>{const{data:{session}}=await SB.auth.getSession();
   if(session&&tipoLink){$("loginForm").hidden=true;$("passForm").hidden=false;
     if(tipoLink==="recovery"){$("pLbl").textContent="Recuperar acceso";$("pTit").innerHTML="Nueva <span>contraseña</span>";$("pHint").textContent="Elige una contraseña nueva para tu cuenta."}
