@@ -969,7 +969,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       <button class="btn pri" type="submit" style="padding:12px">Entrar</button>
       <span class="toast" id="lErr" role="alert" style="color:var(--st-esc)" hidden></span>
       <span class="hint" style="font-size:12px">¿No tienes acceso? Pídeselo a tu regional: las cuentas solo se crean por invitación.</span>
-      <span class="hint" style="font-size:11px">Versión 30 nov · en ruta</span>
+      <span class="hint" style="font-size:11px">Versión 30 nov · app</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
       <button type="button" class="btn" id="olvide" style="border:0;background:none;color:var(--muted);text-decoration:underline;padding:0;justify-self:start">Olvidé mi contraseña</button>
     </form>
     <form class="lg-card" id="passForm" hidden>
@@ -1923,9 +1923,25 @@ function pintarAvisos(F=fichasAvisos()){
    <div class="nt-tabs" role="tablist">${T.map(([k,t])=>`<button type="button" role="tab" aria-selected="${k===NTAB}" data-ntab="${k}" class="${k}">${t}<b>${(tot(k)||cnt(k))>99?"99+":(tot(k)||cnt(k))}</b></button>`).join("")}</div>
    ${F.filter(f=>f.prio===NTAB).map(f=>`<section class="nt ficha" style="--c:var(${f.c})"><div class="nt-h"><span class="nt-ic">${f.ic}</span><div><b>${esc(f.t)}</b><span>${esc(f.sub)}</span></div>${f.n?`<b class="nt-n">${f.n}</b>`:""}</div>${f.body}${f.acc}</section>`).join("")||'<p class="empty">Nada en esta sección.</p>'}`;
 }
+// App de Android (Capacitor): registra el celular para recibir notificaciones aunque la app esté cerrada
+const NATIVO=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+if(NATIVO){const e=$("esApp");if(e)e.hidden=false}
+let PUSH_TOK=null,PUSH_OK=false,NAT_PERM=null;   // NAT_PERM: granted | denied | prompt (estado del permiso en el celular)
+async function pushNativo(){const P=NATIVO&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;if(!P||!YO||PUSH_OK)return;PUSH_OK=true;
+  try{await P.createChannel({id:"avisos",name:"Avisos de Ruta Flotillas",description:"Comentarios urgentes, rutas y respuestas",importance:5,visibility:1,vibration:true}).catch(()=>{});
+    let st=await P.checkPermissions();if(st.receive==="prompt"||st.receive==="prompt-with-rationale")st=await P.requestPermissions();
+    NAT_PERM=st.receive==="granted"?"granted":st.receive==="denied"?"denied":"prompt";avisos();if(NAT_PERM!=="granted"){PUSH_OK=false;return}
+    await P.addListener("registration",t=>{PUSH_TOK=t.value;SB.rpc("registrar_dispositivo",{token:t.value,plataforma:"android"}).then(()=>{},()=>{})});
+    await P.addListener("pushNotificationActionPerformed",a=>{const d=(a.notification&&a.notification.data)||{};setTimeout(()=>{if(d.cliente&&cli(d.cliente))abrir(d.cliente);else $("campana").click()},600)});
+    await P.addListener("pushNotificationReceived",()=>sondeo().catch(()=>{}));   // con la app abierta: refresca la campanita
+    await P.register()}catch(e){PUSH_OK=false}}
 // Notificaciones del sistema (sobre todo en PC): revisa cada minuto aunque la pestaña esté en segundo plano
 const puedeNotif=()=>"Notification" in window&&window.isSecureContext;
-function notifOnHTML(){if(!puedeNotif()||Notification.permission==="granted")return"";
+function notifOnHTML(){
+  if(NATIVO)return NAT_PERM==="granted"?`<div class="notif-on"><b>🔔 Notificaciones del celular activadas</b><span class="hint" style="margin:0">Te llegan los avisos y comentarios aunque la app esté cerrada.</span></div>`
+    :NAT_PERM==="denied"?`<div class="notif-on"><b>🔕 Notificaciones desactivadas en este celular</b><span class="hint" style="margin:0">Para activarlas: Ajustes del celular → Apps → Ruta Flotillas → Notificaciones → Permitir. Luego vuelve aquí.</span><button type="button" class="btn" data-notifnat style="justify-self:start">Ya las activé</button></div>`
+    :`<div class="notif-on"><b>🔔 Recibe los avisos en tu celular</b><span class="hint" style="margin:0">Comentarios urgentes, rutas y respuestas te llegan como notificación, aunque la app esté cerrada.</span><button type="button" class="btn pri" data-notifnat style="justify-self:start">Activar notificaciones</button></div>`;
+  if(!puedeNotif()||Notification.permission==="granted")return"";
   return Notification.permission==="denied"?`<div class="notif-on"><b>🔕 Notificaciones bloqueadas en este navegador</b><span class="hint" style="margin:0">Para activarlas: toca el candado junto a la dirección → Notificaciones → Permitir, y recarga.</span></div>`
     :`<div class="notif-on"><b>🔔 Recibe los avisos en tu pantalla</b><span class="hint" style="margin:0">Te aparecen en la esquina de la pantalla aunque estés en otra ventana. Solo deja Ruta Flotillas abierta en una pestaña.</span><button type="button" class="btn pri" data-notifon style="justify-self:start">Activar notificaciones</button></div>`}
 function notificar(t,b,tag){if(!puedeNotif()||Notification.permission!=="granted")return;try{const n=new Notification(t,{body:b,tag,icon:"apple-touch-icon.png"});n.onclick=()=>{window.focus();n.close();$("campana").click()}}catch(e){}}
@@ -2017,6 +2033,7 @@ $("notifX").onclick=()=>$("notif").close();
 $("notif").addEventListener("close",()=>{LISTOS.length=0});
 $("notif").addEventListener("click",async e=>{const d=$("notif");
   if(e.target===d){d.close();return}   // clic fuera del panel
+  if(e.target.closest("[data-notifnat]")){PUSH_OK=false;pushNativo().then(pintarAvisos);return}
   if(e.target.closest("[data-notifon]")){Notification.requestPermission().then(()=>{pintarAvisos();if(Notification.permission==="granted")notificar("Notificaciones activadas","Te avisaremos aquí aunque tengas otra ventana abierta.","prueba")});return}
   if(e.target.closest("[data-id]")){d.close();return}  // «Abrir ficha» lo abre el manejador general
   const tb=e.target.closest("[data-ntab]");if(tb){NTAB=tb.dataset.ntab;pintarAvisos();return}
@@ -2534,7 +2551,7 @@ async function entrar(){
   if(error||!p){await SB.auth.signOut();$("loginForm").hidden=false;$("passForm").hidden=true;return msgLogin(error?"No se pudo leer tu perfil: "+error.message:`El correo ${user.email} no está dado de alta en perfiles. Pide que te den de alta.`)}
   YO=p;msgLogin("Cargando tu información…",true);
   try{await cargar()}catch(x){return msgLogin("No se pudo cargar la información: "+x.message)}
-  SB.rpc("marcar_acceso").then(()=>{},()=>{});
+  SB.rpc("marcar_acceso").then(()=>{},()=>{});pushNativo();
   SB.rpc("asistente_habilitado").then(({data})=>{$("asist").hidden=data!==true},()=>{});  // sin SQL 26 o fuera del piloto: no aparece  // última vez en la página (sección Usuarios)
   rol=p.rol==="gerente"?p.id_sucursal:"reg";$("csvVentas").hidden=!["regional","admin"].includes(p.rol);
   if(!GM)await cargarMaps();
@@ -2561,7 +2578,7 @@ $("passForm").addEventListener("submit",async e=>{e.preventDefault();const a=$("
   const{error}=await SB.auth.updateUser({password:a});
   if(error){m.textContent="No se guardó: "+error.message;m.hidden=false;return}
   $("passForm").hidden=true;$("loginForm").hidden=false;history.replaceState(null,"",location.pathname);entrar()});
-$("salir").onclick=async()=>{setTimeout(pintarTema,50);cerrar();cerrarAlta();$("fab").hidden=true;CHK={};$("enCurso").hidden=true;document.body.style.paddingBottom="";document.body.style.setProperty("--barra","0px");await SB.auth.signOut();YO=null;$("login").hidden=false;$("app").hidden=true;$("app").inert=true};
+$("salir").onclick=async()=>{if(PUSH_TOK){await SB.rpc("quitar_dispositivo",{token:PUSH_TOK}).then(()=>{},()=>{});PUSH_TOK=null;PUSH_OK=false}setTimeout(pintarTema,50);cerrar();cerrarAlta();$("fab").hidden=true;CHK={};$("enCurso").hidden=true;document.body.style.paddingBottom="";document.body.style.setProperty("--barra","0px");await SB.auth.signOut();YO=null;$("login").hidden=false;$("app").hidden=true;$("app").inert=true};
 // al volver a la pestaña se actualiza lo que otros registraron
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&YO){recargar($("ficha").hidden?null:$("ficha").dataset.cli);setTimeout(revisaLlegada,800)}});
 (async()=>{const{data:{session}}=await SB.auth.getSession();
