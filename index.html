@@ -969,7 +969,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       <button class="btn pri" type="submit" style="padding:12px">Entrar</button>
       <span class="toast" id="lErr" role="alert" style="color:var(--st-esc)" hidden></span>
       <span class="hint" style="font-size:12px">¿No tienes acceso? Pídeselo a tu regional: las cuentas solo se crean por invitación.</span>
-      <span class="hint" style="font-size:11px">Versión 30 nov · rápida</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
+      <span class="hint" style="font-size:11px">Versión 2 dic · ligera</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
       <button type="button" class="btn" id="olvide" style="border:0;background:none;color:var(--muted);text-decoration:underline;padding:0;justify-self:start">Olvidé mi contraseña</button>
     </form>
     <form class="lg-card" id="passForm" hidden>
@@ -1043,6 +1043,10 @@ async function todo(tabla,cols,filtro=q=>q){ // la API entrega máximo 1000 fila
 // visitas: solo las columnas que usa la página y desde el 1 de enero del año pasado (el resumen comercial compara contra ese año)
 const COLS_VIS="id,cliente_id,fecha,interes,contacto,horario,comentario,contacto_nombre,contacto_puesto,unidades,tipos_unidad,necesidades,proveedor,forma_pago,siguiente_paso,verificacion,distancia_m,tipo_visita,correo,duracion_min";
 const DESDE_VIS=()=>(new Date().getFullYear()-1)+"-01-01";
+// visitas viejas (más de 120 días) llegan sin el texto del comentario: ahorra memoria; la ficha del cliente pide su historial completo al abrirse
+const COLS_VIS_L="id,cliente_id,fecha,interes,contacto,forma_pago,verificacion,distancia_m,tipo_visita,correo,duracion_min";
+const RECIENTE=()=>new Date(Date.now()-120*864e5).toISOString().slice(0,10);
+const visDe=(x,conTexto=true)=>({cli:x.cliente_id,fecha:new Date(x.fecha).toLocaleDateString("en-CA"),res:resDe(x),com:conTexto?resumenDe(x):"",ver:x.verificacion,dist:x.distancia_m,tipoV:x.tipo_visita,correo:x.correo,dur:x.duracion_min,pago:x.forma_pago});
 function resDe(v){return v.interes||(REINT.includes(v.contacto)?"No se encontró":v.contacto==="La dirección no existe"?"Dirección no existe":"Interesado")}
 function resumenDe(v){
   if(REINT.includes(v.contacto))return `${v.contacto}.${v.horario?" Volver "+v.horario.toLowerCase()+".":""}${v.comentario?" "+v.comentario:""}`;
@@ -1051,13 +1055,17 @@ function resumenDe(v){
   return `${v.contacto.replace("Me atendió","Atendió")}${v.contacto_nombre?" ("+v.contacto_nombre+(v.contacto_puesto?", "+v.contacto_puesto:"")+")":""}. ${v.unidades?"Flota "+v.unidades:""}${tp.length?" ("+tp.join(", ")+")":""}.${nd.length?" Necesita: "+nd.join(", ")+".":""}${v.proveedor?" Proveedor: "+v.proveedor+".":""}${v.forma_pago?" Pagaría: "+v.forma_pago.toLowerCase()+".":""}${v.siguiente_paso?" Siguiente paso: "+v.siguiente_paso+".":""}${v.comentario?" "+v.comentario:""}`;
 }
 const cotDe=x=>({dbid:x.id,id:x.folio,factura:x.factura,cli:x.cliente_id,fecha:x.fecha,monto:+x.monto,estado:x.estado,ganado:x.monto_ganado==null?0:+x.monto_ganado,motivo:x.motivo,cierre:x.cerrada_en,pago:x.forma_pago,linea:!!x.linea_autorizada,ini:x.tramite_inicio,docsOk:x.docs_completos,fin:x.tramite_fin,res:x.credito_result,docs:x.documentos||{}});
-async function cargar(){ULT_CARGA=Date.now();
+async function cargar(){ULT_CARGA=Date.now();for(const k in HIST)delete HIST[k];
   const[s,c,v,q]=await Promise.all([todo("sucursales","*"),
     todo("clientes","id,empresa,giro,tipo,latitud,longitud,link_maps,ciudad,unidades_flota,id_sucursal,km_sucursal,estatus,semanas_arrastre,intentos,horario_sugerido,motivo_escalado,revisar_ubicacion,codigo_erp,razon_social,ultima_compra,areas_cobertura,cuenta_id,creado_en,observaciones,observaciones_por,observaciones_en,linea_autorizada,linea_desde,actualizado_en"),
-    todo("visitas",COLS_VIS,q=>q.gte("fecha",DESDE_VIS())),todo("cotizaciones","*")]);
+    Promise.all([todo("visitas",COLS_VIS_L,q=>q.gte("fecha",DESDE_VIS()).lt("fecha",RECIENTE())),todo("visitas",COLS_VIS,q=>q.gte("fecha",RECIENTE()))]),
+    // cotizaciones: las abiertas y las del periodo que analiza la página (antes, todo el historial)
+    todo("cotizaciones","*",q=>q.or(`estado.eq.abierta,fecha.gte.${DESDE_VIS()},cerrada_en.gte.${DESDE_VIS()}`))]);
   // check-ins: los míos abiertos (visita en curso) y los que quedaron sin check-out
   const{data:cr}=await SB.from("creditos").select("*").order("id");CREDS=cr||[];CRED={};for(const x of CREDS)CRED[x.cliente_id]=x;  // la más reciente por cliente
-  const{data:ck}=await SB.from("checkins").select("id,cliente_id,correo,inicio,cerrado_en,abandonado,verificacion,distancia_m,latitud,longitud,ubicacion_incorrecta");CKS=ck||[];
+  // check-ins: abiertos, los de pin reportado y los del periodo (antes, todos los de la historia)
+  const ck=await todo("checkins","id,cliente_id,correo,inicio,cerrado_en,abandonado,verificacion,distancia_m,latitud,longitud,ubicacion_incorrecta",
+    q=>q.or(`inicio.gte.${DESDE_VIS()},cerrado_en.is.null,ubicacion_incorrecta.is.true`)).catch(()=>[]);CKS=ck||[];
   CHK=Object.fromEntries(CKS.filter(x=>!x.cerrado_en&&x.correo===YO.correo.toLowerCase()).map(x=>[x.cliente_id,x]));
   const q0=q,IX0=Object.fromEntries(c.map(x=>[x.id,1]));
   // avisos personales de los últimos 7 días (si aún no se instala el SQL 28, se ignora)
@@ -1081,10 +1089,11 @@ async function cargar(){ULT_CARGA=Date.now();
   for(const c of CL){const k=CUENTAS[c.cuenta];c.at=k&&k.modo==="centralizada"&&k.sucursal_resp?k.sucursal_resp:c.suc.id}
   IX=Object.fromEntries(CL.map(x=>[x.id,x]));
   ULTV=VPOR=null;RIX.clear();
-  VISITAS=v.filter(x=>IX[x.cliente_id]).map(x=>({cli:x.cliente_id,fecha:new Date(x.fecha).toLocaleDateString("en-CA"),res:resDe(x),com:resumenDe(x),ver:x.verificacion,dist:x.distancia_m,tipoV:x.tipo_visita,correo:x.correo,dur:x.duracion_min,pago:x.forma_pago}));
+  VISITAS=[...v[0].filter(x=>IX[x.cliente_id]).map(x=>visDe(x,false)),...v[1].filter(x=>IX[x.cliente_id]).map(x=>visDe(x))];
   COTS=q.filter(x=>IX[x.cliente_id]).map(cotDe);
   // pidió cotización en su última visita con interés y todavía no se le registra una
-  for(const x of VISITAS)if(x.res==="Pidió cotización"&&!COTS.some(q=>q.cli===x.cli&&q.fecha>=x.fecha))IX[x.cli].pideCot=true;
+  const ultQ={};for(const q of COTS)if(!ultQ[q.cli]||q.fecha>ultQ[q.cli])ultQ[q.cli]=q.fecha;   // última cotización por cliente (antes se buscaba en todas por cada visita)
+  for(const x of VISITAS)if(x.res==="Pidió cotización"&&!(ultQ[x.cli]>=x.fecha))IX[x.cli].pideCot=true;
 }
 
 /* cotizaciones: pedida en visita → cotizada (monto) → ganada (monto cerrado) o perdida (motivo) */
@@ -2153,7 +2162,10 @@ function resBlock(id){const borr=$("fObs")&&$("ficha").dataset.cli===id?$("fObs"
     if(error){m.textContent="No se guardó: "+error.message;m.style.color="var(--st-esc)";return}
     c.obs=$("fObs").value.trim();c.obsPor=YO.correo.toLowerCase();c.obsEn=new Date().toISOString();m.style.color="var(--st-vis)";m.textContent="Guardado. "+obsTxt(c)}}
 const obsTxt=c=>c.obsEn?`Última edición: ${esc(quien(c.obsPor))} el ${fecha(String(c.obsEn).slice(0,10))}.`:"";
-function historial(id){const h=[...VISITAS].reverse().filter(x=>x.cli===id).sort((a,b)=>b.fecha.localeCompare(a.fecha)),pm=promMin(h);
+const HIST={};   // historial completo por cliente, pedido al abrir su ficha
+function historial(id,pedir=true){const h=HIST[id]||[...VISITAS].reverse().filter(x=>x.cli===id).sort((a,b)=>b.fecha.localeCompare(a.fecha)),pm=promMin(h);
+  if(pedir&&!HIST[id])SB.from("visitas").select(COLS_VIS).eq("cliente_id",id).order("fecha",{ascending:false}).limit(300).then(({data})=>{
+    if(!data)return;HIST[id]=data.map(x=>visDe(x));if(!$("ficha").hidden&&$("ficha").dataset.cli===id)historial(id,false)});
   $("fHist").innerHTML=`<div class="lbl">Historial · ${h.length} ${h.length===1?"visita":"visitas"}</div>`+(pm!=null?`<div class="hint">Promedio en este cliente: <b>${pm} min</b> por visita (${h.filter(x=>x.dur!=null).length} con check-out).</div>`:"")+(h.length?h.map(x=>`<div class="hi" style="--c:var(${RES[x.res]})"><div class="hi-h"><span>${fecha(x.fecha)}${x.tipoV?" · "+x.tipoV:""} · ${esc(quien(x.correo))}${x.dur!=null?" · "+x.dur+" min":""}</span><span>${x.res}</span></div><p>${verif(x)} ${esc(x.com)}</p></div>`).join(""):'<div class="empty" style="padding:0">Aún no hay visitas registradas.</div>')}
 
 let cotModo=null;
