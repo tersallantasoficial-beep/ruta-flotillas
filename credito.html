@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Respuesta de Crédito · Ruta Flotillas</title>
+<link rel="icon" href="favicon.svg">
+<style>
+  :root{--ink:#0f1b2d;--muted:#5a6578;--line:#dfe4ea;--bg:#f3f5f8;--ok:#1e8e3e;--no:#c0392b;--gris:#5a6578;--acc:#f2b705}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+  .top{background:var(--ink);color:#fff;padding:16px 20px}.top b{font-size:18px}.top div{color:var(--acc);font-size:12px;letter-spacing:1px}
+  main{max-width:560px;margin:24px auto;padding:0 16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+  h1{font-size:22px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 16px}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 18px;font-size:15px}dt{color:var(--muted)}dd{margin:0;font-weight:600}
+  label{display:block;font-weight:600;margin:0 0 6px}
+  textarea{width:100%;min-height:96px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical}
+  .num{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:0 0 14px}.num label{font-size:14px}
+  .num input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-top:4px}
+  .ant{background:#f7f8fa;border-radius:10px;padding:10px 12px;font-size:14px;color:var(--muted);margin:0 0 14px}
+  @media (max-width:480px){.num{grid-template-columns:1fr 1fr}}
+  button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:10px;color:#fff;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+  button:disabled{opacity:.6;cursor:wait}
+  .msg{padding:14px 16px;border-radius:10px;background:#eef6f0;border-left:4px solid var(--ok)}
+  .msg.err{background:#fbeeee;border-left-color:var(--no)}
+  .pie{color:var(--muted);font-size:13px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="top"><b>Ruta Flotillas</b><div>TERSA LLANTAS · CRÉDITO Y COBRANZA</div></div>
+<main><div class="card" id="c" aria-live="polite"><p>Cargando…</p></div>
+<p class="pie">Esta página solo registra tu respuesta para el gerente. Si tienes dudas, responde el correo como siempre.</p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SB=supabase.createClient("https://iivpksuvhqscxztjunof.supabase.co","sb_publishable_BRIOYfotuxKLHPp8uEAlVA_vT1FZJwZ",{auth:{persistSession:false}});
+const t=new URLSearchParams(location.search).get("t")||"",c=document.getElementById("c");
+const esc=s=>String(s??"").replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+const ACC={aprobar:["Aprobar crédito","var(--ok)","Escribe la línea autorizada y el plazo: el gerente lo recibe al momento y lo ve en la ficha del cliente."],
+  rechazar:["No aprobar crédito","var(--no)","El gerente recibe al momento que el crédito no se aprobó. Si puedes, escribe el motivo."],
+  faltan:["Pedir documentos","var(--gris)","La solicitud sigue abierta. Escribe qué documento falta o qué hay que corregir."],
+  si:["Sí tiene crédito","var(--ok)","Escribe su línea y cuánto tiene disponible hoy: el gerente lo ve en la ficha del cliente y lo usa para no pasarse al surtir."],
+  no:["No tiene crédito","var(--no)","El gerente recibe que el cliente no tiene crédito activo."]};
+const MOT={usado:"Esta solicitud ya se contestó con este u otro botón.",vencido:"Este enlace ya venció (30 días). Responde el correo, por favor.",
+  cerrado:"Esta solicitud ya está cerrada.",faltan_montos:"Escribe la línea autorizada y cuánto tiene disponible.",montos_invalidos:"Revisa los montos: deben ser números positivos y el plazo de 0 a 365 días.",no_existe:"Este enlace no es válido. Revisa que lo hayas abierto completo desde el correo."};
+const mx=n=>n==null?"—":"$"+Math.round(+n).toLocaleString("es-MX");
+const aviso=(txt,err)=>{c.innerHTML=`<div class="msg${err?" err":""}">${txt}</div>`};
+(async()=>{
+  if(!/^[0-9a-f]{40,80}$/.test(t))return aviso(MOT.no_existe,true);
+  const{data:i,error}=await SB.rpc("credito_token_info",{t});
+  if(error||!i)return aviso("No se pudo abrir: "+esc(error?error.message:"sin respuesta"),true);
+  if(!i.ok)return aviso(MOT[i.motivo]||MOT.no_existe,true);
+  const[a,col,expl]=ACC[i.accion],conM=i.accion==="si"||i.accion==="aprobar",pide=i.accion==="si";
+  const ant=i.corte?`<div class="ant">Último dato de Crédito (${esc(i.corte)}): línea ${mx(i.linea)} · disponible ${mx(i.disponible)}${i.dias?` · ${i.dias} días`:""}. Surtido a crédito desde entonces según Ruta Flotillas: ${mx(i.surtido)}.</div>`:"";
+  const num=conM?`${ant}<div class="num"><label>Línea autorizada<input id="lin" type="number" inputmode="numeric" min="1" step="1" placeholder="150000" value="${i.linea!=null?Math.round(i.linea):""}"></label>
+    <label>Disponible hoy${i.accion==="aprobar"?" (opcional)":""}<input id="dis" type="number" inputmode="numeric" min="0" step="1" placeholder="${i.accion==="aprobar"?"= línea":"80000"}"></label>
+    <label>Plazo (días)<input id="dias" type="number" inputmode="numeric" min="0" max="365" step="1" placeholder="30" value="${i.dias??""}"></label></div>`:"";
+  c.innerHTML=`<h1>${esc(a)}</h1><p class="sub">${esc(expl)}</p>
+    <dl><dt>Empresa</dt><dd>${esc(i.empresa)}</dd>${i.folio?`<dt>Folio</dt><dd>${esc(i.folio)}</dd>`:""}<dt>Sucursal</dt><dd>${esc(i.sucursal)}</dd><dt>Gerente</dt><dd>${esc(i.gerente)}</dd></dl>${i.nota?`<div class="ant"><b>Pregunta del gerente:</b> ${esc(i.nota)}</div>`:""}${num}
+    <label for="com">Comentario para el gerente ${i.accion==="faltan"||i.accion==="rechazar"?"":"(opcional)"}</label>
+    <textarea id="com" maxlength="500" placeholder="${i.accion==="faltan"?"Ej.: falta la constancia de situación fiscal actualizada":i.accion==="aprobar"||i.accion==="si"?"Ej.: línea de 150 mil a 30 días":"Ej.: no cumple con antigüedad"}"></textarea>
+    <div class="msg err" id="al" hidden></div><button id="ok" type="button" style="background:${col}">Confirmar: ${esc(a)}</button>`;
+  const alerta=txt=>{const x=document.getElementById("al");x.textContent=txt;x.hidden=false};
+  document.getElementById("ok").onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="Guardando…";
+    const v=id=>{const x=document.getElementById(id);return x&&x.value!==""?+x.value:null};
+    if(pide&&(v("lin")==null||v("dis")==null)||i.accion==="aprobar"&&v("lin")==null){b.disabled=false;b.textContent="Confirmar: "+a;return alerta(MOT.faltan_montos)}
+    const{data:r,error:e2}=await SB.rpc("credito_responder",{t,comentario:document.getElementById("com").value,linea:v("lin"),disponible:v("dis"),dias:v("dias")});
+    if(e2||!r)return aviso("No se guardó: "+esc(e2?e2.message:"sin respuesta")+". Intenta otra vez o responde el correo.",true);
+    if(r.ok===false&&/montos/.test(r.motivo)){b.disabled=false;b.textContent="Confirmar: "+a;return alerta(MOT[r.motivo])}
+    if(!r.ok)return aviso(MOT[r.motivo]||MOT.no_existe,true);
+    aviso(`<b>Listo, quedó registrado.</b><br>${esc(a)} · ${esc(r.empresa)}${r.montos?"<br>"+esc(r.montos):""}. Ya se le avisó al gerente. Puedes cerrar esta página.`)};
+})();
+</script>
+</body>
+</html>
