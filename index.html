@@ -2019,7 +2019,7 @@ async function verRuta(id){const c=cli(id);if(!c)return;const d=$("ruta"),info=$
   $("rutaT").textContent=c.nombre;$("rutaMap").innerHTML="";$("rutaAlt").innerHTML="";RUTA.cli=id;RUTA.rs=null;RUTA.min=null;
   const ok=c.lat!=null,ll=ok?`${c.lat},${c.lng}`:"",ya=ENR&&ENR.cli===id&&!CHK[id];
   $("rutaActs").innerHTML=ok?`<p class="hint">${ya?"<b>Vas en ruta.</b> ":""}Para manejar te pasamos a Google Maps o Waze (te guían con voz). <b>Cuando llegues, regresa a Ruta Flotillas</b>: te pediremos el check-in con un toque.</p>
-    <div class="nav2"><a class="btn pri" data-nav="${id}" href="https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving" target="_blank" rel="noopener">${ya?"Seguir":"Iniciar ruta"} con Google Maps</a><a class="btn" data-nav="${id}" href="https://waze.com/ul?ll=${ll}&navigate=yes" target="_blank" rel="noopener">${ya?"Seguir":"Iniciar ruta"} con Waze</a></div>
+    <div class="nav2"><a class="btn pri" data-nav="${id}" href="${NATIVO?`google.navigation:q=${ll}&mode=d`:`https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving`}" target="_blank" rel="noopener">${ya?"Seguir":"Iniciar ruta"} con Google Maps</a><a class="btn" data-nav="${id}" href="https://waze.com/ul?ll=${ll}&navigate=yes" target="_blank" rel="noopener">${ya?"Seguir":"Iniciar ruta"} con Waze</a></div>
     ${ya?`<button type="button" class="btn" data-finruta style="min-height:40px">Cancelar ruta</button>`:""}`
     :`<a class="btn pri" href="${maps(c)}" target="_blank" rel="noopener">Buscar en Google Maps</a>`;
   info.textContent=ok?"Calculando ruta con el tráfico de ahora…":"Este cliente aún no tiene ubicación; búscalo por nombre.";
