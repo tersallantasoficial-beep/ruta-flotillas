@@ -14,6 +14,9 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23f2b705'/%3E%3Ccircle cx='32' cy='32' r='11' fill='none' stroke='%230f1b2d' stroke-width='8'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ruta Flotillas">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -974,7 +977,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       <button class="btn pri" type="submit" style="padding:12px">Entrar</button>
       <span class="toast" id="lErr" role="alert" style="color:var(--st-esc)" hidden></span>
       <span class="hint" style="font-size:12px">¿No tienes acceso? Pídeselo a tu regional: las cuentas solo se crean por invitación.</span>
-      <span class="hint" style="font-size:11px">Versión 2 dic · descarga app</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
+      <span class="hint" style="font-size:11px">Versión 2 dic · saldo de crédito</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
       <button type="button" class="btn" id="olvide" style="border:0;background:none;color:var(--muted);text-decoration:underline;padding:0;justify-self:start">Olvidé mi contraseña</button>
     </form>
     <form class="lg-card" id="passForm" hidden>
@@ -1062,7 +1065,7 @@ function resumenDe(v){
 const cotDe=x=>({dbid:x.id,id:x.folio,factura:x.factura,cli:x.cliente_id,fecha:x.fecha,monto:+x.monto,estado:x.estado,ganado:x.monto_ganado==null?0:+x.monto_ganado,motivo:x.motivo,cierre:x.cerrada_en,pago:x.forma_pago,linea:!!x.linea_autorizada,ini:x.tramite_inicio,docsOk:x.docs_completos,fin:x.tramite_fin,res:x.credito_result,docs:x.documentos||{}});
 async function cargar(){ULT_CARGA=Date.now();for(const k in HIST)delete HIST[k];
   const[s,c,v,q]=await Promise.all([todo("sucursales","*"),
-    todo("clientes","id,empresa,giro,tipo,latitud,longitud,link_maps,ciudad,unidades_flota,id_sucursal,km_sucursal,estatus,semanas_arrastre,intentos,horario_sugerido,motivo_escalado,revisar_ubicacion,codigo_erp,razon_social,ultima_compra,areas_cobertura,cuenta_id,creado_en,observaciones,observaciones_por,observaciones_en,linea_autorizada,linea_desde,actualizado_en"),
+    todo("clientes","id,empresa,giro,tipo,latitud,longitud,link_maps,ciudad,unidades_flota,id_sucursal,km_sucursal,estatus,semanas_arrastre,intentos,horario_sugerido,motivo_escalado,revisar_ubicacion,codigo_erp,razon_social,ultima_compra,areas_cobertura,cuenta_id,creado_en,observaciones,observaciones_por,observaciones_en,linea_autorizada,linea_desde,linea_monto,linea_disponible,linea_dias,linea_corte,actualizado_en"),
     Promise.all([todo("visitas",COLS_VIS_L,q=>q.gte("fecha",DESDE_VIS()).lt("fecha",RECIENTE())),todo("visitas",COLS_VIS,q=>q.gte("fecha",RECIENTE()))]),
     // cotizaciones: las abiertas y las del periodo que analiza la página (antes, todo el historial)
     todo("cotizaciones","*",q=>q.or(`estado.eq.abierta,fecha.gte.${DESDE_VIS()},cerrada_en.gte.${DESDE_VIS()}`))]);
@@ -1086,7 +1089,7 @@ async function cargar(){ULT_CARGA=Date.now();for(const k in HIST)delete HIST[k];
   // sucursales propias; las demás solo aparecen porque se ven sedes de una cuenta centralizada
   SUC=TODAS.filter(x=>YO.rol==="regional"?x.reg===YO.correo.toLowerCase():YO.rol==="gerente"?x.id===YO.id_sucursal:true);
   CL=c.filter(x=>SI[x.id_sucursal]).map(x=>({id:x.id,nombre:x.empresa,giro:x.giro||"Otro",lat:x.latitud,lng:x.longitud,link:x.link_maps,ciudad:x.ciudad,flota:x.unidades_flota,
-    suc:SI[x.id_sucursal],km:x.km_sucursal==null?null:+x.km_sucursal,st:STMAP[x.estatus]||"disp",arr:x.estatus==="asignado"&&x.semanas_arrastre>0?1:0,intentos:x.intentos||0,horario:x.horario_sugerido,motivo:x.motivo_escalado,tipo:x.tipo,revisar:!!x.revisar_ubicacion,erp:x.codigo_erp,rs:x.razon_social,ult:x.ultima_compra,cob:x.areas_cobertura||[],cuenta:x.cuenta_id,alta:x.creado_en?String(x.creado_en).slice(0,10):null,obs:x.observaciones||"",obsPor:x.observaciones_por,obsEn:x.observaciones_en,linea:!!x.linea_autorizada,lineaDesde:x.linea_desde,upd:x.actualizado_en}));
+    suc:SI[x.id_sucursal],km:x.km_sucursal==null?null:+x.km_sucursal,st:STMAP[x.estatus]||"disp",arr:x.estatus==="asignado"&&x.semanas_arrastre>0?1:0,intentos:x.intentos||0,horario:x.horario_sugerido,motivo:x.motivo_escalado,tipo:x.tipo,revisar:!!x.revisar_ubicacion,erp:x.codigo_erp,rs:x.razon_social,ult:x.ultima_compra,cob:x.areas_cobertura||[],cuenta:x.cuenta_id,alta:x.creado_en?String(x.creado_en).slice(0,10):null,obs:x.observaciones||"",obsPor:x.observaciones_por,obsEn:x.observaciones_en,linea:!!x.linea_autorizada,lineaDesde:x.linea_desde,lm:x.linea_monto==null?null:+x.linea_monto,ld:x.linea_disponible==null?null:+x.linea_disponible,ldias:x.linea_dias,lcorte:x.linea_corte?new Date(x.linea_corte).toLocaleDateString("en-CA"):null,upd:x.actualizado_en}));
   // texto de búsqueda de cada cliente (sin acentos ni mayúsculas)
   const FOL={};for(const q of q0)if(IX0[q.cliente_id])(FOL[q.cliente_id]=FOL[q.cliente_id]||[]).push(q.folio);
   for(const c of CL)c.hay=sinAcento([c.nombre,c.rs,c.erp,c.id,c.ciudad,c.giro,c.obs,c.suc.n,c.suc.g,(CUENTAS[c.cuenta]||{}).nombre,...(FOL[c.id]||[])].filter(Boolean).join(" "));
@@ -1921,7 +1924,11 @@ function fichasComentarios(){const out=[],P=hilosC().filter(porResponder);
       nuevoComHTML()+E.map(h=>hiloHTML(h)).join("")))}
   return out}
 const nivelAv=()=>rol!=="reg"?"gerente":YO.rol==="admin"?"directivo":"regional";
-const fichasAvisos=()=>{const n=nivelAv();return[...(n==="gerente"?[]:[fichaEquipo()].filter(Boolean)),...fichasComentarios(),...(n==="gerente"?fichasGerente():[...(n==="directivo"?fichasDirectivo():fichasRegional(SUC))])]};
+const fichasAvisos=()=>{const n=nivelAv();return[...(n==="gerente"?[]:[fichaDir(),fichaEquipo()].filter(Boolean)),...fichasComentarios(),...(n==="gerente"?fichasGerente():[...(n==="directivo"?fichasDirectivo():fichasRegional(SUC))])]};
+// directivo: ventas grandes y resumen del día (avisos venta_grande / resumen)
+function fichaDir(){const A=AVS.filter(a=>a.tipo==="venta_grande"||a.tipo==="resumen");if(!A.length)return null;const nl=A.filter(a=>!a.leido_en).length;
+  return F_("rev","💰","--st-vis","Ventas grandes y resumen del día",nl?`${nl} sin leer · últimos 7 días`:"Últimos 7 días",nl,
+    A.slice(0,12).map(a=>`<div class="nt-av${a.leido_en?" leido":""}"${a.cliente_id?` data-id="${esc(a.cliente_id)}"`:""}><b>${a.tipo==="resumen"?"📊 ":"💰 "}${esc(a.titulo)}</b><span>${esc(a.detalle||"")}</span><small>${hace(a.creado_en)}</small></div>`).join(""),nl?`<button type="button" class="btn" data-leer>Marcar como leídos</button>`:"")}
 // regional / directivo: gerentes que salieron en ruta y llegaron (avisos en_ruta / llego)
 function fichaEquipo(){const A=AVS.filter(a=>a.tipo==="en_ruta"||a.tipo==="llego");if(!A.length)return null;const nl=A.filter(a=>!a.leido_en).length;
   return F_("rev","🚗","--st-asig","Tu equipo en ruta",nl?`${nl} sin leer · últimos 7 días`:"Últimos 7 días",nl,
@@ -1970,15 +1977,29 @@ async function pushNativo(){const P=NATIVO&&Capacitor.Plugins&&Capacitor.Plugins
     await P.register()}catch(e){PUSH_OK=false}}
 // Notificaciones del sistema (sobre todo en PC): revisa cada minuto aunque la pestaña esté en segundo plano
 const puedeNotif=()=>"Notification" in window&&window.isSecureContext;
+// Web push: notificaciones aunque la pestaña esté cerrada (PC y Android) y en iPhone desde la pantalla de inicio
+const ES_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const EN_INICIO=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+const PUEDE_WP=!NATIVO&&"serviceWorker" in navigator&&"PushManager" in window&&window.isSecureContext&&location.protocol==="https:";
+let WP_TOK=null;   // suscripción web push de este navegador (si la hay, las notificaciones las muestra el service worker)
+const b64aBytes=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(s+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0))};
+async function webPush(pedir){if(!PUEDE_WP||!YO)return false;
+  try{if(pedir&&Notification.permission==="default")await Notification.requestPermission();if(Notification.permission!=="granted")return false;
+    const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){const{data:k}=await SB.rpc("vapid_publica");if(!k)return false;sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64aBytes(k)})}
+    WP_TOK=JSON.stringify(sub);await SB.rpc("registrar_dispositivo",{token:WP_TOK,plataforma:"web"});return true}catch(e){return false}}
 function notifOnHTML(){
   if(NATIVO)return NAT_PERM==="granted"?`<div class="notif-on"><b>🔔 Notificaciones del celular activadas</b><span class="hint" style="margin:0">Te llegan los avisos y comentarios aunque la app esté cerrada.</span></div>`
     :NAT_PERM==="denied"?`<div class="notif-on"><b>🔕 Notificaciones desactivadas en este celular</b><span class="hint" style="margin:0">Para activarlas: Ajustes del celular → Apps → Ruta Flotillas → Notificaciones → Permitir. Luego vuelve aquí.</span><button type="button" class="btn" data-notifnat style="justify-self:start">Ya las activé</button></div>`
     :`<div class="notif-on"><b>🔔 Recibe los avisos en tu celular</b><span class="hint" style="margin:0">Comentarios urgentes, rutas y respuestas te llegan como notificación, aunque la app esté cerrada.</span><button type="button" class="btn pri" data-notifnat style="justify-self:start">Activar notificaciones</button></div>`;
+  if(ES_IOS&&!EN_INICIO)return`<div class="notif-on"><b>📲 Recibe los avisos en tu iPhone</b><span class="hint" style="margin:0">1. Toca <b>Compartir</b> (el cuadro con la flecha ↑) y luego <b>Agregar a pantalla de inicio</b>. 2. Abre Ruta Flotillas desde ese ícono. 3. Abre la campanita y toca <b>Activar notificaciones</b>.</span></div>`;
+  if(WP_TOK)return`<div class="notif-on"><b>🔔 Notificaciones activadas en este dispositivo</b><span class="hint" style="margin:0">Te llegan los avisos y comentarios aunque cierres la pestaña.</span></div>`;
   if(ES_ANDROID_WEB)return`<div class="notif-on"><b>📲 Instala la app de Android</b><span class="hint" style="margin:0">Con la app te llegan las notificaciones aunque esté cerrada.</span><button type="button" class="btn pri" data-instapp style="justify-self:start">Cómo instalarla</button></div>`;
   if(!puedeNotif()||Notification.permission==="granted")return"";
   return Notification.permission==="denied"?`<div class="notif-on"><b>🔕 Notificaciones bloqueadas en este navegador</b><span class="hint" style="margin:0">Para activarlas: toca el candado junto a la dirección → Notificaciones → Permitir, y recarga.</span></div>`
-    :`<div class="notif-on"><b>🔔 Recibe los avisos en tu pantalla</b><span class="hint" style="margin:0">Te aparecen en la esquina de la pantalla aunque estés en otra ventana. Solo deja Ruta Flotillas abierta en una pestaña.</span><button type="button" class="btn pri" data-notifon style="justify-self:start">Activar notificaciones</button></div>`}
-function notificar(t,b,tag){if(!puedeNotif()||Notification.permission!=="granted")return;try{const n=new Notification(t,{body:b,tag,icon:"apple-touch-icon.png"});n.onclick=()=>{window.focus();n.close();$("campana").click()}}catch(e){}}
+    :`<div class="notif-on"><b>🔔 Recibe los avisos en tu pantalla</b><span class="hint" style="margin:0">${PUEDE_WP?"Te aparecen en la esquina de la pantalla aunque cierres la pestaña.":"Te aparecen en la esquina de la pantalla aunque estés en otra ventana. Solo deja Ruta Flotillas abierta en una pestaña."}</span><button type="button" class="btn pri" data-notifon style="justify-self:start">Activar notificaciones</button></div>`}
+function notificar(t,b,tag){if(WP_TOK||!puedeNotif()||Notification.permission!=="granted")return;try{const n=new Notification(t,{body:b,tag,icon:"apple-touch-icon.png"});n.onclick=()=>{window.focus();n.close();$("campana").click()}}catch(e){}}
 async function sondeo(){if(!YO)return;const desde=new Date(Date.now()-15*6e4).toISOString();
   const[a,k]=await Promise.all([SB.from("avisos").select("id,tipo,titulo,detalle,cliente_id,creado_en,leido_en").gt("creado_en",desde).order("creado_en"),
     SB.from("comentarios").select("*").eq("para",yoC()).gt("creado_en",desde).order("creado_en")]);
@@ -2069,7 +2090,7 @@ $("notif").addEventListener("click",async e=>{const d=$("notif");
   if(e.target===d){d.close();return}   // clic fuera del panel
   if(e.target.closest("[data-instapp]")){d.close();ofrecerApp(true);return}
   if(e.target.closest("[data-notifnat]")){PUSH_OK=false;pushNativo().then(pintarAvisos);return}
-  if(e.target.closest("[data-notifon]")){Notification.requestPermission().then(()=>{pintarAvisos();if(Notification.permission==="granted")notificar("Notificaciones activadas","Te avisaremos aquí aunque tengas otra ventana abierta.","prueba")});return}
+  if(e.target.closest("[data-notifon]")){webPush(true).then(()=>PUEDE_WP?null:Notification.requestPermission()).then(()=>{pintarAvisos();if(Notification.permission==="granted")notificar("Notificaciones activadas","Te avisaremos aquí aunque tengas otra ventana abierta.","prueba")});return}
   if(e.target.closest("[data-id]")){d.close();return}  // «Abrir ficha» lo abre el manejador general
   const tb=e.target.closest("[data-ntab]");if(tb){NTAB=tb.dataset.ntab;pintarAvisos();return}
   const nv=e.target.closest("[data-nv]");if(nv){const[k,el]=nv.dataset.nv.split(":");d.close();verSec(k);$(el).scrollIntoView({behavior:"smooth",block:"start"});return}
@@ -2204,12 +2225,24 @@ function consBlock(id,ok){if(!ok)return"";
       <textarea id="consNota" maxlength="500" aria-label="Comentario para Crédito (opcional)" placeholder="Opcional: qué necesitas saber (por ejemplo, si tiene saldo disponible para un pedido de 20 llantas)"></textarea>
       <div class="acts"><button class="btn pri" type="button" data-cred="consulta">Enviar consulta</button></div></details><div class="hint" id="consUlt"></div>`}
 // Crédito del cliente (prospecto o cliente de contado): solicitud con documentos → Crédito y Cobranza → aprobado / no aprobado
+// Disponible estimado = lo que reportó Crédito − lo surtido a crédito desde ese día (no descuenta pagos del cliente)
+function saldoCred(c){if(c.ld==null||!c.lcorte)return null;
+  const q=COTS.filter(x=>x.cli===c.id&&x.estado==="ganada"&&x.pago==="Crédito"&&x.cierre&&x.cierre>=c.lcorte),surt=q.reduce((a,x)=>a+(x.ganado||x.monto),0);
+  return{surt,n:q.length,est:c.ld-surt}}
+function saldoHTML(c){const s=saldoCred(c);
+  if(!s)return'<div class="hint">Crédito aún no reporta su línea ni su disponible. Pídeselo con <b>Consultar estatus de crédito</b>.</div>';
+  return`<div class="money" style="margin:8px 0">
+    <div class="mstat"><span class="lbl">Línea autorizada</span><b class="num">${c.lm==null?"—":mxn(c.lm)}</b><span>${c.ldias?c.ldias+" días de plazo":"&nbsp;"}</span></div>
+    <div class="mstat"><span class="lbl">Disponible según Crédito</span><b class="num">${mxn(c.ld)}</b><span>al ${fecha(c.lcorte)}</span></div>
+    <div class="mstat"><span class="lbl">Surtido a crédito desde entonces</span><b class="num">${mxn(s.surt)}</b><span>${s.n} ${s.n===1?"venta ganada":"ventas ganadas"}</span></div>
+    <div class="mstat"><span class="lbl">Disponible estimado</span><b class="num" style="color:var(${s.est<0?"--st-esc":"--st-vis"})">${mxn(s.est)}</b><span>${s.est<0?"se pasó de su línea":"para surtir hoy"}</span></div></div>
+    <div class="hint">El estimado no descuenta los pagos del cliente. Antes de un pedido grande, pide el dato exacto con <b>Consultar estatus de crédito</b>.</div>`}
 function credBlock(id){
   const c=cli(id),el=$("fCred"),k=CRED[id],ok=puedeAtender(c),cta=CUENTAS[c.cuenta],abierta=k&&!k.fin;
   const pidio=VISITAS.filter(x=>x.cli===id&&x.pago==="Crédito").sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
   let h=`<div class="lbl">Crédito</div>`;
   if(c.linea||(cta&&cta.linea_autorizada)){
-    h+=`<div class="aviso" style="--c:var(--st-vis)">Línea de crédito autorizada${c.lineaDesde?` desde el ${fecha(c.lineaDesde)}`:""}${!c.linea&&cta?` (de la cuenta ${esc(cta.nombre)})`:""}. Sus cotizaciones a crédito no llevan trámite.</div>`;
+    h+=`<div class="aviso" style="--c:var(--st-vis)">Línea de crédito autorizada${c.lineaDesde?` desde el ${fecha(c.lineaDesde)}`:""}${!c.linea&&cta?` (de la cuenta ${esc(cta.nombre)})`:""}. Sus cotizaciones a crédito no llevan trámite.</div>`+saldoHTML(c);
     h+=consBlock(id,ok)}
   else if(abierta){const x={ini:k.inicio,docsOk:k.docs_completos,fin:null,docs:k.documentos||{}},n=DOCS.filter(([d])=>x.docs[d]).length,dd=entre(x.ini,x.docsOk||HOY);
     if(!x.docsOk){
@@ -2218,10 +2251,10 @@ function credBlock(id){
       ${ok?`<div class="acts"><button class="btn pri" type="button" data-cred="env"${n<DOCS.length?" disabled":""}>Entregar a Crédito y Cobranza</button></div>`:""}`}
     else{const dv=habiles(x.docsOk,HOY),tarde=dv>DCRED;
       h+=`<div class="aviso" style="--c:var(${tarde?"--st-esc":"--st-asig"})">En Crédito y Cobranza · folio <b>${folioRF(k.id)}</b>: día hábil ${dv} de ${DCRED}${tarde?" · fuera de plazo (se le manda recordatorio diario)":""}. Documentos entregados el ${fecha(x.docsOk)}.</div>
-      <div class="hint">Se le avisó por correo a la Analista de Crédito con copia a ti, a tu regional y a Crédito y Cobranza. Responde ese correo con los documentos adjuntos.</div>
+      <div class="hint">Se le avisó por correo a la Analista de Crédito con copia a ti, a tu regional y a Crédito y Cobranza. Responde ese correo con los documentos adjuntos. Cuando Crédito conteste con los botones del correo, te llega el aviso y aquí se actualiza solo.</div>${k.respuesta_cyc?`<div class="hint"><b>Crédito:</b> ${esc(k.respuesta_cyc)}</div>`:""}
       ${ok?`<div class="acts"><button class="btn pri" type="button" data-cred="ok">Crédito aprobado</button><button class="btn" type="button" data-cred="no">Crédito no aprobado</button><button class="btn" type="button" data-cred="falta">Faltó información</button></div>`:""}`}}
   else{
-    if(k)h+=`<div class="hint">Su última solicitud no fue aprobada (${fecha(k.fin)}).</div>`;
+    if(k)h+=`<div class="hint">Su última solicitud no fue aprobada (${fecha(k.fin)}).${k.respuesta_cyc?` Crédito: ${esc(k.respuesta_cyc)}`:""}</div>`;
     if(pidio)h+=`<div class="hint">En su visita del ${fecha(pidio.fecha)} dijo que pagaría a crédito.</div>`;
     // cliente activo o inactivo: se le pregunta a Crédito (no todos los gerentes ven XRPPOS); si confirman, se marca
     if(c.tipo!=="Prospecto"&&!k&&ok)h+=`<div class="aviso" style="--c:var(--st-asig)">¿Ya tiene crédito? Pregúntale a Crédito con <b>Consultar estatus de crédito</b>: te contestan por correo. Si te confirman que sí, márcalo aquí.</div>
@@ -2338,7 +2371,7 @@ function cotBlock(id){
   else if(c.pideCot){const k=CUENTAS[c.cuenta],lc=c.linea||!!(k&&k.linea_autorizada),pc=lc||(CRED[id]&&!CRED[id].fin)||VISITAS.some(x=>x.cli===id&&(x.pago==="Crédito"||/Crédito/.test(x.com)));
     h=`<div class="lbl">Pidió cotización</div><label class="qlab" for="qMonto">Monto cotizado en pesos, con IVA<input class="txt" id="qMonto" type="number" inputmode="numeric" min="1" placeholder="Ej. 85000"></label>
     <div class="qlab">Forma de pago</div><div class="pills"><label><input type="radio" name="qPago" value="Contado"${pc?"":" checked"}>Contado</label><label><input type="radio" name="qPago" value="Crédito"${pc?" checked":""}>Crédito</label></div>
-    <div id="qLinea"${pc?"":" hidden"}><div class="qlab">¿Ya tiene línea de crédito autorizada con Tersa?</div><div class="pills"><label><input type="radio" name="qLin" value="si"${lc?" checked":""}>Sí, ya tiene línea${lc?" (de la cuenta "+esc(k.nombre)+")":""}</label><label><input type="radio" name="qLin" value="no">No: hay que pedir documentos</label></div>
+    <div id="qLinea"${pc?"":" hidden"}><div class="qlab">¿Ya tiene línea de crédito autorizada con Tersa?</div><div class="pills"><label><input type="radio" name="qLin" value="si"${lc?" checked":""}>Sí, ya tiene línea${lc?" (de la cuenta "+esc(k.nombre)+")":""}</label><label><input type="radio" name="qLin" value="no">No: hay que pedir documentos</label></div>${(()=>{const s=saldoCred(c);return s?`<div class="hint" style="margin-top:6px">Disponible estimado: <b style="color:var(${s.est<0?"--st-esc":"--st-vis"})">${mxn(s.est)}</b> (Crédito reportó ${mxn(c.ld)} el ${fecha(c.lcorte)}, menos ${mxn(s.surt)} surtido a crédito).</div>`:""})()}
     <div class="hint" style="margin-top:6px">Si no tiene línea, la cotización se liga a la solicitud de crédito del cliente (o la inicia) y los documentos se marcan en la sección Crédito. La vigencia de ${VIG} días sigue corriendo mientras el cliente los junta; solo se pausa cuando están en Crédito y Cobranza.</div></div>
     <div class="acts"><button class="btn pri" type="button" data-cot="nueva">Registrar cotización</button></div>`}
   if(cer.length)h+=`<div class="lbl">Cotizaciones cerradas</div>`+cer.map(x=>`<div class="hi" style="--c:var(${x.estado==="ganada"?"--st-vis":"--st-esc"})"><div class="hi-h"><span>${x.id} · ${fecha(x.cierre)}</span><span>${x.estado==="ganada"?"Ganada":"Perdida"}</span></div><p>${x.estado==="ganada"?`Cotizado ${mxn(x.monto)} · cerrado ${mxn(x.ganado)}${x.factura?" · factura "+esc(x.factura):""}`:`${mxn(x.monto)} · ${x.motivo}`}</p></div>`).join("");
@@ -2590,7 +2623,7 @@ async function entrar(){
   if(error||!p){await SB.auth.signOut();$("loginForm").hidden=false;$("passForm").hidden=true;return msgLogin(error?"No se pudo leer tu perfil: "+error.message:`El correo ${user.email} no está dado de alta en perfiles. Pide que te den de alta.`)}
   YO=p;msgLogin("Cargando tu información…",true);
   try{await cargar()}catch(x){return msgLogin("No se pudo cargar la información: "+x.message)}
-  SB.rpc("marcar_acceso").then(()=>{},()=>{});pushNativo();ofrecerApp();
+  SB.rpc("marcar_acceso").then(()=>{},()=>{});pushNativo();ofrecerApp();webPush(false).then(ok=>{if(ok)avisos()});
   SB.rpc("asistente_habilitado").then(({data})=>{$("asist").hidden=data!==true},()=>{});  // sin SQL 26 o fuera del piloto: no aparece  // última vez en la página (sección Usuarios)
   rol=p.rol==="gerente"?p.id_sucursal:"reg";$("csvVentas").hidden=!["regional","admin"].includes(p.rol);
   if(!GM)await cargarMaps();
@@ -2600,6 +2633,7 @@ async function entrar(){
   $("vista").innerHTML='<option value="all">Todas las sucursales</option>'+(ZS.length>1?'<optgroup label="Zonas">'+ZS.map(r=>`<option value="z:${r}">Zona de ${esc(zonaNom(r))} · ${SUC.filter(x=>x.reg===r).length} suc.</option>`).join("")+"</optgroup>"
     +ZS.map(r=>`<optgroup label="Sucursales · zona de ${esc(zonaNom(r))}">${SUC.filter(x=>x.reg===r).map(op).join("")}</optgroup>`).join(""):SUC.map(op).join(""));
   $("vista").value="all";mostrar=10;msgLogin("");nav();render();$("login").hidden=true;$("app").hidden=false;$("app").inert=false;$("fab").hidden=false;window.scrollTo(0,0);animar();pintarTema();tourAuto();
+  {const qc=new URLSearchParams(location.search).get("cliente");if(qc&&cli(qc)){history.replaceState(null,"",location.pathname);setTimeout(()=>abrir(qc),300)}}   // viene de tocar una notificación
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();
   msgLogin("Entrando…",true);
@@ -2617,7 +2651,7 @@ $("passForm").addEventListener("submit",async e=>{e.preventDefault();const a=$("
   const{error}=await SB.auth.updateUser({password:a});
   if(error){m.textContent="No se guardó: "+error.message;m.hidden=false;return}
   $("passForm").hidden=true;$("loginForm").hidden=false;history.replaceState(null,"",location.pathname);entrar()});
-$("salir").onclick=async()=>{if(PUSH_TOK){await SB.rpc("quitar_dispositivo",{token:PUSH_TOK}).then(()=>{},()=>{});PUSH_TOK=null;PUSH_OK=false}setTimeout(pintarTema,50);cerrar();cerrarAlta();$("fab").hidden=true;CHK={};$("enCurso").hidden=true;document.body.style.paddingBottom="";document.body.style.setProperty("--barra","0px");await SB.auth.signOut();YO=null;$("login").hidden=false;$("app").hidden=true;$("app").inert=true};
+$("salir").onclick=async()=>{if(WP_TOK){await SB.rpc("quitar_dispositivo",{token:WP_TOK}).then(()=>{},()=>{});WP_TOK=null}if(PUSH_TOK){await SB.rpc("quitar_dispositivo",{token:PUSH_TOK}).then(()=>{},()=>{});PUSH_TOK=null;PUSH_OK=false}setTimeout(pintarTema,50);cerrar();cerrarAlta();$("fab").hidden=true;CHK={};$("enCurso").hidden=true;document.body.style.paddingBottom="";document.body.style.setProperty("--barra","0px");await SB.auth.signOut();YO=null;$("login").hidden=false;$("app").hidden=true;$("app").inert=true};
 // al volver a la pestaña se actualiza lo que otros registraron
 // al volver a la pestaña: recarga los datos solo si pasaron 5 min (recargar todo en cada cambio de pestaña trababa la página con muchos clientes)
 let ULT_CARGA=Date.now();
