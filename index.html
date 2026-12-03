@@ -236,7 +236,8 @@ button,a,[role=button]{touch-action:manipulation;-webkit-tap-highlight-color:tra
 :is(.encurso,.fcurso) button.enruta{background:#1a73e8;color:#fff}
 .lleg{margin:auto;width:min(400px,calc(100vw - 32px))}.lleg-b{display:grid;gap:12px;justify-items:center;text-align:center;padding:26px 22px 22px}.lleg-b h2{margin:0;font-size:24px}.lleg-b p{margin:0}
 .lleg-ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:color-mix(in srgb,var(--st-vis) 18%,transparent);animation:latido 1.4s infinite}
-.lleg-b .btn{width:100%;justify-content:center;min-height:52px;font-size:17px}.notif-on{display:grid;gap:6px;margin:0 0 12px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--st-asig) 10%,transparent)}.ruta-a .btn{flex:1 1 140px;justify-content:center;text-align:center}
+.lleg-b .btn{width:100%;justify-content:center;min-height:52px;font-size:17px}
+.inst-pasos{margin:0;padding-left:22px;text-align:left;display:grid;gap:8px;font-size:15px;line-height:1.4}.notif-on{display:grid;gap:6px;margin:0 0 12px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--st-asig) 10%,transparent)}.ruta-a .btn{flex:1 1 140px;justify-content:center;text-align:center}
 @media (prefers-reduced-motion:reduce){.campana.urge .cb,.notif[open]{animation:none}}
 /* movimiento al crear las gráficas: solo cuando se abre una sección o cambia el periodo/la vista (clase .anim por 1.8 s) */
 @keyframes rf-crece{from{transform:scaleX(0)}}@keyframes rf-sube{from{transform:scaleY(0)}}
@@ -899,6 +900,10 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
   <div class="notif-h"><h2 id="notifT">Avisos</h2><button type="button" class="ghost-x" id="notifX" aria-label="Cerrar avisos">✕</button></div>
   <div class="notif-b" id="notifB"></div>
 </dialog>
+<dialog class="notif lleg" id="instApp" aria-labelledby="instT"><div class="lleg-b"><div class="lleg-ic" aria-hidden="true">📲</div><h2 id="instT">Instala la app de Ruta Flotillas</h2>
+  <p class="hint">Te llegan los avisos y comentarios como notificación aunque la tengas cerrada.</p>
+  <ol class="inst-pasos"><li>Toca <b>Descargar app</b>.</li><li>Abre el archivo descargado. Si Android lo pide, activa <b>Permitir de esta fuente</b> y regresa.</li><li>Toca <b>Instalar</b>. Si sale «app desconocida», toca <b>Más detalles → Instalar de todas formas</b>.</li><li>Abre <b>Ruta Flotillas</b>, entra con tu correo y toca <b>Permitir</b> en las notificaciones.</li></ol>
+  <a class="btn pri" id="instSi" href="app/ruta-flotillas.apk" download="Ruta-Flotillas.apk">Descargar app</a><button type="button" class="btn" id="instNo">Ahora no</button></div></dialog>
 <dialog class="notif lleg" id="llegada" aria-labelledby="llegT"><div class="lleg-b"><div class="lleg-ic" aria-hidden="true">📍</div><h2 id="llegT">Llegaste</h2><p class="hint" id="llegTx"></p><button type="button" class="btn pri" id="llegSi">Iniciar visita (check-in)</button><button type="button" class="btn" id="llegNo">Todavía no</button></div></dialog>
 <dialog class="notif ruta" id="ruta" aria-labelledby="rutaT">
   <div class="notif-h"><div><h2 id="rutaT">Cómo llegar</h2><span class="hint" id="rutaInfo"></span></div><button type="button" class="ghost-x" id="rutaX" aria-label="Cerrar mapa">✕</button></div>
@@ -969,7 +974,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       <button class="btn pri" type="submit" style="padding:12px">Entrar</button>
       <span class="toast" id="lErr" role="alert" style="color:var(--st-esc)" hidden></span>
       <span class="hint" style="font-size:12px">¿No tienes acceso? Pídeselo a tu regional: las cuentas solo se crean por invitación.</span>
-      <span class="hint" style="font-size:11px">Versión 2 dic · ligera</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
+      <span class="hint" style="font-size:11px">Versión 2 dic · descarga app</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
       <button type="button" class="btn" id="olvide" style="border:0;background:none;color:var(--muted);text-decoration:underline;padding:0;justify-self:start">Olvidé mi contraseña</button>
     </form>
     <form class="lg-card" id="passForm" hidden>
@@ -1942,6 +1947,15 @@ function pintarAvisos(F=fichasAvisos()){
    <div class="nt-tabs" role="tablist">${T.map(([k,t])=>`<button type="button" role="tab" aria-selected="${k===NTAB}" data-ntab="${k}" class="${k}">${t}<b>${(tot(k)||cnt(k))>99?"99+":(tot(k)||cnt(k))}</b></button>`).join("")}</div>
    ${F.filter(f=>f.prio===NTAB).map(f=>`<section class="nt ficha" style="--c:var(${f.c})"><div class="nt-h"><span class="nt-ic">${f.ic}</span><div><b>${esc(f.t)}</b><span>${esc(f.sub)}</span></div>${f.n?`<b class="nt-n">${f.n}</b>`:""}</div>${f.body}${f.acc}</section>`).join("")||'<p class="empty">Nada en esta sección.</p>'}`;
 }
+// Android desde el navegador: ofrece instalar la app (una vez; «Ahora no» la esconde 7 días)
+const ES_ANDROID_WEB=/Android/i.test(navigator.userAgent)&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const INST_K="rf.instapp";
+function ofrecerApp(forzar){if(!ES_ANDROID_WEB)return;let hasta=0;try{hasta=+localStorage.getItem(INST_K)||0}catch(e){}
+  if(!forzar&&Date.now()<hasta)return;
+  setTimeout(()=>{if(!forzar&&document.querySelector("dialog[open]"))return;$("instApp").showModal()},forzar?0:4000)}
+const posponerApp=dias=>{try{localStorage.setItem(INST_K,Date.now()+dias*864e5)}catch(e){}};
+$("instNo").onclick=()=>{posponerApp(7);$("instApp").close()};
+$("instSi").onclick=()=>{posponerApp(30);setTimeout(()=>$("instApp").close(),600)};
 // App de Android (Capacitor): registra el celular para recibir notificaciones aunque la app esté cerrada
 const NATIVO=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 if(NATIVO){const e=$("esApp");if(e)e.hidden=false}
@@ -1960,6 +1974,7 @@ function notifOnHTML(){
   if(NATIVO)return NAT_PERM==="granted"?`<div class="notif-on"><b>🔔 Notificaciones del celular activadas</b><span class="hint" style="margin:0">Te llegan los avisos y comentarios aunque la app esté cerrada.</span></div>`
     :NAT_PERM==="denied"?`<div class="notif-on"><b>🔕 Notificaciones desactivadas en este celular</b><span class="hint" style="margin:0">Para activarlas: Ajustes del celular → Apps → Ruta Flotillas → Notificaciones → Permitir. Luego vuelve aquí.</span><button type="button" class="btn" data-notifnat style="justify-self:start">Ya las activé</button></div>`
     :`<div class="notif-on"><b>🔔 Recibe los avisos en tu celular</b><span class="hint" style="margin:0">Comentarios urgentes, rutas y respuestas te llegan como notificación, aunque la app esté cerrada.</span><button type="button" class="btn pri" data-notifnat style="justify-self:start">Activar notificaciones</button></div>`;
+  if(ES_ANDROID_WEB)return`<div class="notif-on"><b>📲 Instala la app de Android</b><span class="hint" style="margin:0">Con la app te llegan las notificaciones aunque esté cerrada.</span><button type="button" class="btn pri" data-instapp style="justify-self:start">Cómo instalarla</button></div>`;
   if(!puedeNotif()||Notification.permission==="granted")return"";
   return Notification.permission==="denied"?`<div class="notif-on"><b>🔕 Notificaciones bloqueadas en este navegador</b><span class="hint" style="margin:0">Para activarlas: toca el candado junto a la dirección → Notificaciones → Permitir, y recarga.</span></div>`
     :`<div class="notif-on"><b>🔔 Recibe los avisos en tu pantalla</b><span class="hint" style="margin:0">Te aparecen en la esquina de la pantalla aunque estés en otra ventana. Solo deja Ruta Flotillas abierta en una pestaña.</span><button type="button" class="btn pri" data-notifon style="justify-self:start">Activar notificaciones</button></div>`}
@@ -2052,6 +2067,7 @@ $("notifX").onclick=()=>$("notif").close();
 $("notif").addEventListener("close",()=>{LISTOS.length=0});
 $("notif").addEventListener("click",async e=>{const d=$("notif");
   if(e.target===d){d.close();return}   // clic fuera del panel
+  if(e.target.closest("[data-instapp]")){d.close();ofrecerApp(true);return}
   if(e.target.closest("[data-notifnat]")){PUSH_OK=false;pushNativo().then(pintarAvisos);return}
   if(e.target.closest("[data-notifon]")){Notification.requestPermission().then(()=>{pintarAvisos();if(Notification.permission==="granted")notificar("Notificaciones activadas","Te avisaremos aquí aunque tengas otra ventana abierta.","prueba")});return}
   if(e.target.closest("[data-id]")){d.close();return}  // «Abrir ficha» lo abre el manejador general
@@ -2574,7 +2590,7 @@ async function entrar(){
   if(error||!p){await SB.auth.signOut();$("loginForm").hidden=false;$("passForm").hidden=true;return msgLogin(error?"No se pudo leer tu perfil: "+error.message:`El correo ${user.email} no está dado de alta en perfiles. Pide que te den de alta.`)}
   YO=p;msgLogin("Cargando tu información…",true);
   try{await cargar()}catch(x){return msgLogin("No se pudo cargar la información: "+x.message)}
-  SB.rpc("marcar_acceso").then(()=>{},()=>{});pushNativo();
+  SB.rpc("marcar_acceso").then(()=>{},()=>{});pushNativo();ofrecerApp();
   SB.rpc("asistente_habilitado").then(({data})=>{$("asist").hidden=data!==true},()=>{});  // sin SQL 26 o fuera del piloto: no aparece  // última vez en la página (sección Usuarios)
   rol=p.rol==="gerente"?p.id_sucursal:"reg";$("csvVentas").hidden=!["regional","admin"].includes(p.rol);
   if(!GM)await cargarMaps();
