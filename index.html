@@ -498,6 +498,7 @@ textarea{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px soli
 .qbig{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .qbig b{font-size:28px;font-weight:800}
 .qbig span{font-size:12px;color:var(--muted)}
+.tipacu{display:grid;gap:6px;padding:12px 14px;border-radius:12px;border-left:4px solid var(--warn);background:color-mix(in srgb,var(--warn) 11%,var(--panel));font-size:14px;line-height:1.4}.tipacu ul{margin:0;padding-left:18px;display:grid;gap:4px}
 .qlab{display:grid;gap:6px;font-size:12px;color:var(--muted);font-weight:500}
 @media (max-width:640px){.money{grid-template-columns:1fr 1fr}.cot-cols{grid-template-columns:1fr}}
 .hist{display:grid;gap:8px}
@@ -907,10 +908,6 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
   <p class="hint">Te llegan los avisos y comentarios como notificación aunque la tengas cerrada.</p>
   <ol class="inst-pasos"><li>Toca <b>Descargar app</b>.</li><li>Abre el archivo descargado. Si Android lo pide, activa <b>Permitir de esta fuente</b> y regresa.</li><li>Toca <b>Instalar</b>. Si sale «app desconocida», toca <b>Más detalles → Instalar de todas formas</b>.</li><li>Abre <b>Ruta Flotillas</b>, entra con tu correo y toca <b>Permitir</b> en las notificaciones.</li></ol>
   <a class="btn pri" id="instSi" href="app/ruta-flotillas.apk" download="Ruta-Flotillas.apk">Descargar app</a><button type="button" class="btn" id="instNo">Ahora no</button></div></dialog>
-<dialog class="notif" id="acuDlg" aria-labelledby="acuDlgT"><form method="dialog" style="display:grid;gap:14px;padding:20px;max-width:520px">
-  <h2 id="acuDlgT" style="margin:0;font-size:20px"></h2><div class="hint">Acuerdos de calidad: revísalos y tómalos en cuenta en lo que vas a hacer.</div>
-  <div id="acuDlgB" style="display:grid;gap:12px"></div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" value="no">Cancelar</button><button class="btn pri" value="ok">Ya los revisé, continuar</button></div></form></dialog>
 <dialog class="notif lleg" id="llegada" aria-labelledby="llegT"><div class="lleg-b"><div class="lleg-ic" aria-hidden="true">📍</div><h2 id="llegT">Llegaste</h2><p class="hint" id="llegTx"></p><button type="button" class="btn pri" id="llegSi">Iniciar visita (check-in)</button><button type="button" class="btn" id="llegNo">Todavía no</button></div></dialog>
 <dialog class="notif ruta" id="ruta" aria-labelledby="rutaT">
   <div class="notif-h"><div><h2 id="rutaT">Cómo llegar</h2><span class="hint" id="rutaInfo"></span></div><button type="button" class="ghost-x" id="rutaX" aria-label="Cerrar mapa">✕</button></div>
@@ -940,6 +937,9 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       <div id="fCk" style="display:grid;gap:8px"></div>
       <div id="fBody" style="display:grid;gap:12px">
       <div id="fQs" style="display:grid;gap:16px"></div>
+      <fieldset class="q" id="fCond" hidden><legend id="fCondL"></legend>
+        <div class="pills"><label><input type="radio" name="cond" value="si">Sí</label><label><input type="radio" name="cond" value="no">No</label></div>
+        <div id="fCondX" style="display:grid;gap:14px;margin-top:12px" hidden></div></fieldset>
       <div class="aviso" id="fAviso" role="status" hidden></div>
       <textarea id="fCom" aria-label="Comentario libre" placeholder="Comentario libre (opcional): algo que las opciones no cubran"></textarea>
       <div><button class="btn pri" type="submit">Terminar visita (check-out)</button></div>
@@ -982,7 +982,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       <button class="btn pri" type="submit" style="padding:12px">Entrar</button>
       <span class="toast" id="lErr" role="alert" style="color:var(--st-esc)" hidden></span>
       <span class="hint" style="font-size:12px">¿No tienes acceso? Pídeselo a tu regional: las cuentas solo se crean por invitación.</span>
-      <span class="hint" style="font-size:11px">Versión 4 dic · acuerdos de calidad</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
+      <span class="hint" style="font-size:11px">Versión 4 dic · condiciones del cliente</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
       <button type="button" class="btn" id="olvide" style="border:0;background:none;color:var(--muted);text-decoration:underline;padding:0;justify-self:start">Olvidé mi contraseña</button>
     </form>
     <form class="lg-card" id="passForm" hidden>
@@ -1070,7 +1070,7 @@ function resumenDe(v){
 const cotDe=x=>({dbid:x.id,id:x.folio,factura:x.factura,cli:x.cliente_id,fecha:x.fecha,monto:+x.monto,estado:x.estado,ganado:x.monto_ganado==null?0:+x.monto_ganado,motivo:x.motivo,cierre:x.cerrada_en,pago:x.forma_pago,linea:!!x.linea_autorizada,ini:x.tramite_inicio,docsOk:x.docs_completos,fin:x.tramite_fin,res:x.credito_result,docs:x.documentos||{}});
 async function cargar(){ULT_CARGA=Date.now();for(const k in HIST)delete HIST[k];
   const[s,c,v,q]=await Promise.all([todo("sucursales","*"),
-    todo("clientes","id,empresa,giro,tipo,latitud,longitud,link_maps,ciudad,unidades_flota,id_sucursal,km_sucursal,estatus,semanas_arrastre,intentos,horario_sugerido,motivo_escalado,revisar_ubicacion,codigo_erp,razon_social,ultima_compra,areas_cobertura,cuenta_id,creado_en,observaciones,observaciones_por,observaciones_en,linea_autorizada,linea_desde,linea_monto,linea_disponible,linea_dias,linea_corte,actualizado_en"),
+    todo("clientes","id,empresa,giro,tipo,latitud,longitud,link_maps,ciudad,unidades_flota,id_sucursal,km_sucursal,estatus,semanas_arrastre,intentos,horario_sugerido,motivo_escalado,revisar_ubicacion,codigo_erp,razon_social,ultima_compra,areas_cobertura,cuenta_id,creado_en,observaciones,observaciones_por,observaciones_en,linea_autorizada,linea_desde,linea_monto,linea_disponible,linea_dias,linea_corte,condiciones_en,actualizado_en"),
     Promise.all([todo("visitas",COLS_VIS_L,q=>q.gte("fecha",DESDE_VIS()).lt("fecha",RECIENTE())),todo("visitas",COLS_VIS,q=>q.gte("fecha",RECIENTE()))]),
     // cotizaciones: las abiertas y las del periodo que analiza la página (antes, todo el historial)
     todo("cotizaciones","*",q=>q.or(`estado.eq.abierta,fecha.gte.${DESDE_VIS()},cerrada_en.gte.${DESDE_VIS()}`))]);
@@ -1094,7 +1094,7 @@ async function cargar(){ULT_CARGA=Date.now();for(const k in HIST)delete HIST[k];
   // sucursales propias; las demás solo aparecen porque se ven sedes de una cuenta centralizada
   SUC=TODAS.filter(x=>YO.rol==="regional"?x.reg===YO.correo.toLowerCase():YO.rol==="gerente"?x.id===YO.id_sucursal:true);
   CL=c.filter(x=>SI[x.id_sucursal]).map(x=>({id:x.id,nombre:x.empresa,giro:x.giro||"Otro",lat:x.latitud,lng:x.longitud,link:x.link_maps,ciudad:x.ciudad,flota:x.unidades_flota,
-    suc:SI[x.id_sucursal],km:x.km_sucursal==null?null:+x.km_sucursal,st:STMAP[x.estatus]||"disp",arr:x.estatus==="asignado"&&x.semanas_arrastre>0?1:0,intentos:x.intentos||0,horario:x.horario_sugerido,motivo:x.motivo_escalado,tipo:x.tipo,revisar:!!x.revisar_ubicacion,erp:x.codigo_erp,rs:x.razon_social,ult:x.ultima_compra,cob:x.areas_cobertura||[],cuenta:x.cuenta_id,alta:x.creado_en?String(x.creado_en).slice(0,10):null,obs:x.observaciones||"",obsPor:x.observaciones_por,obsEn:x.observaciones_en,linea:!!x.linea_autorizada,lineaDesde:x.linea_desde,lm:x.linea_monto==null?null:+x.linea_monto,ld:x.linea_disponible==null?null:+x.linea_disponible,ldias:x.linea_dias,lcorte:x.linea_corte?new Date(x.linea_corte).toLocaleDateString("en-CA"):null,upd:x.actualizado_en}));
+    suc:SI[x.id_sucursal],km:x.km_sucursal==null?null:+x.km_sucursal,st:STMAP[x.estatus]||"disp",arr:x.estatus==="asignado"&&x.semanas_arrastre>0?1:0,intentos:x.intentos||0,horario:x.horario_sugerido,motivo:x.motivo_escalado,tipo:x.tipo,revisar:!!x.revisar_ubicacion,erp:x.codigo_erp,rs:x.razon_social,ult:x.ultima_compra,cob:x.areas_cobertura||[],cuenta:x.cuenta_id,alta:x.creado_en?String(x.creado_en).slice(0,10):null,obs:x.observaciones||"",obsPor:x.observaciones_por,obsEn:x.observaciones_en,linea:!!x.linea_autorizada,lineaDesde:x.linea_desde,lm:x.linea_monto==null?null:+x.linea_monto,ld:x.linea_disponible==null?null:+x.linea_disponible,ldias:x.linea_dias,lcorte:x.linea_corte?new Date(x.linea_corte).toLocaleDateString("en-CA"):null,upd:x.actualizado_en,condEn:x.condiciones_en}));
   // texto de búsqueda de cada cliente (sin acentos ni mayúsculas)
   const FOL={};for(const q of q0)if(IX0[q.cliente_id])(FOL[q.cliente_id]=FOL[q.cliente_id]||[]).push(q.folio);
   for(const c of CL)c.hay=sinAcento([c.nombre,c.rs,c.erp,c.id,c.ciudad,c.giro,c.obs,c.suc.n,c.suc.g,(CUENTAS[c.cuenta]||{}).nombre,...(FOL[c.id]||[])].filter(Boolean).join(" "));
@@ -1859,6 +1859,8 @@ function fichasRegional(sucs,zonaTxt=""){
   const E=cl.filter(c=>c.st==="esc"&&!c.revisar),nuevos=E.filter(c=>c.upd&&c.upd.slice(0,10)>=addDias(HOY,-7)).length;
   if(E.length)out.push(F_("rev","↩︎","--warn",`${YO.rol==="regional"?"Reasignados a ti":"Asignados al regional"} por falta de seguimiento${zonaTxt}`,`Prospectos que el gerente no pudo atender${nuevos?` · ${nuevos} nuevos esta semana`:""}`,E.length,
     `<ul class="nt-l">${listaK(porK(E,c=>(c.motivo||"Sin motivo").replace(/ → regional$/,"")),3)}</ul><div class="lbl" style="margin-top:8px">Por gerente</div><ul class="nt-l">${listaK(porK(E,c=>c.suc.g))}</ul>`,`<button type="button" class="btn" data-nv="resumen:alertas">Ver la lista y decidir</button>`));
+  const h30=addDias(HOY,-30),SC=cl.filter(c=>!c.condEn&&visDeCli(c.id).some(v=>v.fecha>=h30&&atendida(v)));
+  if(SC.length)out.push(F_("rev","💡","--warn",`Clientes visitados sin condiciones registradas${zonaTxt}`,"Los atendieron en los últimos 30 días y nadie contestó si piden condiciones especiales (producto, facturación, servicio)",SC.length,`<ul class="nt-l">${listaK(porK(SC,c=>c.suc.g))}</ul>`));
   const G=sucs.map(x=>({x,f:focos(x)})).filter(r=>r.f.length).sort((a,b)=>b.f.length-a.f.length);
   if(G.length)out.push(F_("rev","👤","--st-asig",`Gerentes para revisar${zonaTxt}`,"Focos rojos de esta semana y este mes: toca uno para ver su sucursal",G.length,
     `<div class="nt-ger">${G.slice(0,8).map(({x,f})=>`<button type="button" class="nt-gr" data-nvsuc="${x.id}"><span class="us-av" style="--c:var(--st-esc)">${esc(iniciales(x.g))}</span><span><b>${esc(x.g)}</b><span>${f.map(esc).join(" · ")}</span></span><i aria-hidden="true">›</i></button>`).join("")}</div>${G.length>8?`<p class="hint">y ${G.length-8} más</p>`:""}`));
@@ -2251,32 +2253,48 @@ function saldoHTML(c){const s=saldoCred(c);
 const CAT_ACU={producto:["Producto","Ej.: solo Michelin X Multi D en tracción; si no hay esa, no quiere otra"],
   facturacion:["Facturación","Ej.: facturar el día 25 con concepto «Servicio de llantas» y su orden de compra"],
   servicio:["Servicio","Ej.: entrega en menos de 24 h en su patio; visitas los martes de 9 a 11"]};
+// opciones sugeridas por categoría (opción múltiple); el detalle se escribe aparte. Se preguntan al registrar la visita.
+const SUG_ACU={producto:["Solo una marca específica","Medida o modelo fijo","Acepta equivalente si no hay","Solo llanta nueva (sin renovado)","Acepta renovado"],
+  facturacion:["Requiere orden de compra","Concepto específico en la factura","Fecha de corte para facturar","Uso de CFDI específico","Factura a correo de compras","Complemento de pago"],
+  servicio:["Entrega en su patio","Tiempo de entrega máximo","Horario de recepción","Montaje en sitio","Evidencia o reporte del servicio","Un solo contacto para pedidos"]};
 const catNom=k=>CAT_ACU[k]?CAT_ACU[k][0]:k.charAt(0).toUpperCase()+k.slice(1);
 const ACU={};  // acuerdos y requerimientos por cliente, para la ficha y el aviso
 async function leerAcu(id){
-  const[{data:A,error},{data:R0}]=await Promise.all([SB.from("acuerdos").select("id,categoria,texto,creado_por,creado_en").eq("cliente_id",id).is("baja_en",null).order("creado_en"),
-    SB.from("clientes").select("requerimientos,requerimientos_por,requerimientos_en").eq("id",id).maybeSingle()]);
-  if(error)throw error;const r=Array.isArray(R0)?R0[0]:R0;return ACU[id]={A:A||[],rq:r||{}}}
+  const[{data:A,error},{data:R0}]=await Promise.all([SB.from("acuerdos").select("id,categoria,texto,creado_por,creado_en,baja_por,baja_en").eq("cliente_id",id).order("creado_en"),
+    SB.from("clientes").select("requerimientos,requerimientos_por,requerimientos_en,acuerdos_sin_por,acuerdos_sin_en").eq("id",id).maybeSingle()]);
+  if(error)throw error;const r=Array.isArray(R0)?R0[0]:R0;return ACU[id]={A:(A||[]).filter(a=>!a.baja_en),B:(A||[]).filter(a=>a.baja_en).reverse(),rq:r||{}}}
+// tip para atender al cliente: sale en la ficha, en la visita en curso y al cotizar o cerrar. Sin bloquear nada.
+function tipAcu(id){const x=ACU[id],c=cli(id);if(!x||!c)return"";
+  if(!x.A.length&&!x.rq.requerimientos)return x.rq.acuerdos_sin_en?"":`<div class="hint">¿El cliente pide condiciones especiales? <a href="#fAcu" class="lnk" data-acuir>Regístralas en su ficha</a>.</div>`;
+  const cats=[...Object.keys(CAT_ACU),...new Set(x.A.map(a=>a.categoria))].filter((k,i,a)=>a.indexOf(k)===i),ult=x.A.length?x.A[x.A.length-1]:null;
+  return `<div class="tipacu" role="note"><b>💡 Para atender a ${esc(c.nombre)}</b><ul>${cats.map(k=>x.A.filter(a=>a.categoria===k).map(a=>`<li><b>${esc(catNom(k))}:</b> ${esc(a.texto)}</li>`).join("")).join("")}${x.rq.requerimientos?`<li><b>Requerimientos:</b> <span style="white-space:pre-wrap">${esc(x.rq.requerimientos)}</span></li>`:""}</ul>
+    <span class="hint" style="font-size:12px">${ult?`Último registro: ${esc(quien(ult.creado_por))} · ${fecha(String(ult.creado_en).slice(0,10))}`:`Registró ${esc(quien(x.rq.requerimientos_por))} · ${fecha(String(x.rq.requerimientos_en).slice(0,10))}`}</span></div>`}
+const pintarTips=id=>document.querySelectorAll("#ficha [data-tipacu]").forEach(e=>e.innerHTML=tipAcu(id));
+document.addEventListener("click",e=>{if(!e.target.closest("[data-acuir]"))return;e.preventDefault();const d=$("fAcuEd");if(d)d.open=true;$("fAcu").scrollIntoView({block:"start",behavior:"smooth"})});
 // lista agrupada: primero Producto, Facturación y Servicio; luego las categorías que se agregaron
 function acuHTML(x,ok){const cats=[...Object.keys(CAT_ACU),...[...new Set(x.A.map(a=>a.categoria))].filter(k=>!CAT_ACU[k]).sort()],
   por=(q,f)=>q?`${esc(quien(q))} · ${fecha(String(f).slice(0,10))}`:"";
-  return cats.map((k,n)=>{const L=x.A.filter(a=>a.categoria===k);return `<div><b style="font-size:14px">${n<3?n+1+". ":""}${esc(catNom(k))}</b>${L.length?`<ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:6px">${L.map(a=>`<li><span>${esc(a.texto)}</span> <span class="hint">· ${por(a.creado_por,a.creado_en)}</span>${ok?` <button type="button" class="btn" data-acubaja="${a.id}" style="min-height:30px;padding:2px 10px;font-size:12px">Dar de baja</button>`:""}</li>`).join("")}</ul>`:'<div class="hint">Sin acuerdos.</div>'}</div>`}).join("")}
-async function acuBlock(id){const el=$("fAcu"),c=cli(id),ok=puedeAtender(c);el.style.borderColor="";el.innerHTML='<div class="lbl">Acuerdos de calidad con el cliente</div><span class="hint">Cargando…</span>';
-  let x;try{x=await leerAcu(id)}catch(e){if($("ficha").dataset.cli===id)el.innerHTML='<div class="lbl">Acuerdos de calidad con el cliente</div><span class="hint">No se pudieron cargar: '+esc(e.message)+'</span>';return}
+  return cats.map((k,n)=>{const L=x.A.filter(a=>a.categoria===k);return `<div><b style="font-size:14px">${n<3?n+1+". ":""}${esc(catNom(k))}</b>${L.length?`<ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:6px">${L.map(a=>`<li><span>${esc(a.texto)}</span> <span class="hint">· ${por(a.creado_por,a.creado_en)}</span>${ok?` <button type="button" class="btn" data-acubaja="${a.id}" style="min-height:30px;padding:2px 10px;font-size:12px">Dar de baja</button>`:""}</li>`).join("")}</ul>`:'<div class="hint">Sin condiciones.</div>'}</div>`}).join("")}
+async function acuBlock(id){const el=$("fAcu"),c=cli(id),ok=puedeAtender(c);el.innerHTML='<div class="lbl">Condiciones especiales del cliente</div><span class="hint">Cargando…</span>';
+  let x;try{x=await leerAcu(id)}catch(e){if($("ficha").dataset.cli===id)el.innerHTML='<div class="lbl">Condiciones especiales del cliente</div><span class="hint">No se pudieron cargar: '+esc(e.message)+'</span>';return}
   if($("ficha").dataset.cli!==id)return;
-  const rq=x.rq,hay=x.A.length||rq.requerimientos;if(hay)el.style.borderColor="var(--warn)";
-  el.innerHTML=`<div class="lbl">Acuerdos de calidad con el cliente</div>
-    <div class="hint">${hay?"<b>Revísalos antes de cualquier atención, cotización o pedido.</b> ":""}Lo que el cliente exige y nos comprometimos a cumplirle; lo ve todo el equipo que lo atiende.</div>
+  const rq=x.rq,hay=x.A.length||rq.requerimientos,por=(q,f)=>`${esc(quien(q))} · ${fecha(String(f).slice(0,10))}`;
+  el.innerHTML=`<div class="lbl">Condiciones especiales del cliente</div>
+    ${hay?tipAcu(id):`<div class="hint">${rq.acuerdos_sin_en?`El cliente no pide condiciones especiales (registró ${por(rq.acuerdos_sin_por,rq.acuerdos_sin_en)}).`:"Sin condiciones registradas. Se preguntan al registrar la visita."}</div>`}
+    <details id="fAcuEd"><summary class="lnk" style="cursor:pointer;font-size:13px">${ok?"Agregar o cambiar condiciones":"Ver detalle e historial"}</summary><div style="display:grid;gap:12px;margin-top:10px">
     ${acuHTML(x,ok)}
     ${ok?`<div style="display:grid;gap:8px;margin-top:4px">
-      <select class="txt" id="acuCat" aria-label="Categoría del acuerdo">${Object.entries(CAT_ACU).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join("")}<option value="otra">Otra categoría…</option></select>
+      <select class="txt" id="acuCat" aria-label="Categoría">${Object.entries(CAT_ACU).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join("")}<option value="otra">Otra categoría…</option></select>
       <input class="txt" id="acuCatN" maxlength="40" placeholder="Nombre de la categoría (ej.: Seguridad en patio)" aria-label="Nombre de la categoría" hidden>
-      <input class="txt" id="acuTxt" maxlength="500" placeholder="${esc(CAT_ACU.producto[1])}" aria-label="Acuerdo">
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" id="acuAdd">Agregar acuerdo</button><span class="hint" id="acuMsg"></span></div></div>`:""}
+      <input class="txt" id="acuTxt" maxlength="500" placeholder="${esc(CAT_ACU.producto[1])}" aria-label="Condición">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" id="acuAdd">Agregar condición</button><span class="hint" id="acuMsg"></span></div></div>`:""}
     <div class="lbl" style="margin-top:6px">Requerimientos del cliente</div>
     ${ok?`<textarea id="reqTxt" maxlength="2000" rows="3" aria-label="Requerimientos del cliente" placeholder="Solicitudes especiales: medidas y marcas que usa, cómo pide, horarios de recepción, documentos que exige…">${esc(rq.requerimientos||"")}</textarea>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" id="reqG">Guardar requerimientos</button><span class="hint" id="reqMsg">${rq.requerimientos_en?`Última edición: ${esc(quien(rq.requerimientos_por))} · ${fecha(String(rq.requerimientos_en).slice(0,10))}`:""}</span></div>`
-    :`<div style="white-space:pre-wrap">${rq.requerimientos?esc(rq.requerimientos):'<span class="hint">Sin requerimientos registrados.</span>'}</div>`}`;
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" id="reqG">Guardar requerimientos</button><span class="hint" id="reqMsg">${rq.requerimientos_en?`Última edición: ${por(rq.requerimientos_por,rq.requerimientos_en)}`:""}</span></div>`
+    :`<div style="white-space:pre-wrap">${rq.requerimientos?esc(rq.requerimientos):'<span class="hint">Sin requerimientos registrados.</span>'}</div>`}
+    ${x.B.length?`<div class="lbl" style="margin-top:6px">Historial: condiciones que ya no aplican</div><ul style="margin:0;padding-left:18px;display:grid;gap:6px">${x.B.map(a=>`<li><s>${esc(catNom(a.categoria))}: ${esc(a.texto)}</s> <span class="hint">· registró ${por(a.creado_por,a.creado_en)} · baja ${por(a.baja_por,a.baja_en)}</span></li>`).join("")}</ul>`:""}
+    </div></details>`;
+  pintarTips(id);actualizarForm();
   if(!ok)return;
   $("acuCat").onchange=()=>{const v=$("acuCat").value;$("acuCatN").hidden=v!=="otra";$("acuTxt").placeholder=CAT_ACU[v]?CAT_ACU[v][1]:"Describe el acuerdo"};
   $("acuAdd").onclick=async()=>{const t=$("acuTxt").value.trim(),m=$("acuMsg"),v=$("acuCat").value,cat=v==="otra"?$("acuCatN").value.trim():v;
@@ -2288,12 +2306,6 @@ async function acuBlock(id){const el=$("fAcu"),c=cli(id),ok=puedeAtender(c);el.s
   $("reqG").onclick=async()=>{const m=$("reqMsg");$("reqG").disabled=true;m.textContent="Guardando…";
     const{error}=await SB.rpc("guardar_requerimientos",{cliente:id,texto:$("reqTxt").value});$("reqG").disabled=false;
     if(error){m.textContent="No se guardó: "+error.message;return}m.textContent="Guardado.";if(ACU[id])ACU[id].rq.requerimientos=$("reqTxt").value.trim()}}
-// Aviso antes de una acción importante de la venta: muestra los acuerdos y requerimientos del cliente. Sin acuerdos, no estorba.
-async function confirmarAcu(id,accion){let x=ACU[id];if(!x)try{x=await leerAcu(id)}catch(e){return true}
-  if(!x.A.length&&!x.rq.requerimientos)return true;
-  const d=$("acuDlg");$("acuDlgT").textContent=`Antes de ${accion}: lo que exige ${cli(id).nombre}`;
-  $("acuDlgB").innerHTML=acuHTML(x,false)+(x.rq.requerimientos?`<div><b style="font-size:14px">Requerimientos del cliente</b><div style="white-space:pre-wrap;margin-top:4px">${esc(x.rq.requerimientos)}</div></div>`:"");
-  d.showModal();return new Promise(res=>{d.onclose=()=>res(d.returnValue==="ok")})}
 function credBlock(id){
   const c=cli(id),el=$("fCred"),k=CRED[id],ok=puedeAtender(c),cta=CUENTAS[c.cuenta],abierta=k&&!k.fin;
   const pidio=VISITAS.filter(x=>x.cli===id&&x.pago==="Crédito").sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
@@ -2320,7 +2332,6 @@ function credBlock(id){
   el.innerHTML=h+'<span class="toast" id="credMsg" role="status" hidden></span>';el.hidden=false}
 async function credAccion(a){
   const id=$("ficha").dataset.cli,k=CRED[id],m=t=>{const x=$("credMsg");x.textContent=t;x.style.color="var(--st-esc)";x.hidden=false};
-  if((a==="nuevo"||a==="env")&&!await confirmarAcu(id,a==="nuevo"?"iniciar la solicitud de crédito":"entregar la solicitud a Crédito"))return;
   let r;
   if(a==="consulta"){const b=$("fCred").querySelector('[data-cred="consulta"]');b.disabled=true;
     const{data,error}=await SB.rpc("consultar_credito",{cliente:id,nota:$("consNota").value});
@@ -2421,19 +2432,19 @@ function cotBlock(id){
     h=`<div class="lbl">Cotización abierta · ${q.id}</div><div class="qbig"><b class="num">${mxn(q.monto)}</b><span>cotizada el ${fecha(q.fecha)}${q.pago?` · ${q.pago}${q.linea?" con línea autorizada":""}`:""}</span></div>`+tramBlock(q);
     if(!enVerif(q))h+=`<div class="meter" style="--c:var(${rs<=2?"--st-esc":"--warn"})"><i style="width:${Math.min((VIG-rs)/VIG,1)*100}%"></i></div>
     <div class="hint">${enTram(q)?`Si no se completan los documentos, se pierde en ${rs} ${rs===1?"día":"días"} (${fecha(vence(q))}). La vigencia solo se pausa cuando los entregues a Crédito y Cobranza.`:`Si no hay respuesta, se marca como perdida en ${rs} ${rs===1?"día":"días"} (${fecha(vence(q))}).`}</div>`;
-    if(cotModo==="ganar")h+=`<label class="qlab" for="qGan">Monto cerrado: lo que realmente se facturó<input class="txt" id="qGan" type="number" inputmode="numeric" min="1" value="${q.monto}"></label><label class="qlab" for="qFac">Número de factura (obligatorio)<input class="txt" id="qFac" autocomplete="off" placeholder="Ej. A-12345"></label><div class="acts"><button class="btn pri" type="button" data-cot="ok-ganar">Confirmar venta</button><button class="btn" type="button" data-cot="cancelar">Cancelar</button></div>`;
+    if(cotModo==="ganar")h+=`<div data-tipacu></div><label class="qlab" for="qGan">Monto cerrado: lo que realmente se facturó<input class="txt" id="qGan" type="number" inputmode="numeric" min="1" value="${q.monto}"></label><label class="qlab" for="qFac">Número de factura (obligatorio)<input class="txt" id="qFac" autocomplete="off" placeholder="Ej. A-12345"></label><div class="acts"><button class="btn pri" type="button" data-cot="ok-ganar">Confirmar venta</button><button class="btn" type="button" data-cot="cancelar">Cancelar</button></div>`;
     else if(cotModo==="perder")h+=`<div class="qlab">¿Por qué se perdió?</div><div class="pills">${MOTIVOS.map((m,i)=>`<label><input type="radio" name="motivo" value="${m}" id="mot${i}">${m}</label>`).join("")}</div><div class="acts"><button class="btn pri" type="button" data-cot="ok-perder">Marcar como perdida</button><button class="btn" type="button" data-cot="cancelar">Cancelar</button></div>`;
     else if(!puedeAtender(c))h+='<div class="hint">La registra quien atiende la cuenta.</div>';
     else h+=`<div class="acts"><button class="btn pri" type="button" data-cot="ganar">Se ganó</button><button class="btn" type="button" data-cot="perder">Se perdió</button>${q.ini||q.linea?"":`<button class="btn" type="button" data-cot="tram-ini">${q.pago==="Contado"?"Cambiar a crédito (pedir documentos)":"Iniciar trámite de crédito"}</button>`}</div>`;
   }else if(c.pideCot&&!puedeAtender(c))h="";
   else if(c.pideCot){const k=CUENTAS[c.cuenta],lc=c.linea||!!(k&&k.linea_autorizada),pc=lc||(CRED[id]&&!CRED[id].fin)||VISITAS.some(x=>x.cli===id&&(x.pago==="Crédito"||/Crédito/.test(x.com)));
-    h=`<div class="lbl">Pidió cotización</div><label class="qlab" for="qMonto">Monto cotizado en pesos, con IVA<input class="txt" id="qMonto" type="number" inputmode="numeric" min="1" placeholder="Ej. 85000"></label>
+    h=`<div class="lbl">Pidió cotización</div><div data-tipacu></div><label class="qlab" for="qMonto">Monto cotizado en pesos, con IVA<input class="txt" id="qMonto" type="number" inputmode="numeric" min="1" placeholder="Ej. 85000"></label>
     <div class="qlab">Forma de pago</div><div class="pills"><label><input type="radio" name="qPago" value="Contado"${pc?"":" checked"}>Contado</label><label><input type="radio" name="qPago" value="Crédito"${pc?" checked":""}>Crédito</label></div>
-    <div id="qLinea"${pc?"":" hidden"}><div class="qlab">¿Ya tiene línea de crédito autorizada con Tersa?</div><div class="pills"><label><input type="radio" name="qLin" value="si"${lc?" checked":""}>Sí, ya tiene línea${lc?" (de la cuenta "+esc(k.nombre)+")":""}</label><label><input type="radio" name="qLin" value="no">No: hay que pedir documentos</label></div>${(()=>{const s=saldoCred(c);return s?`<div class="hint" style="margin-top:6px">Disponible estimado: <b style="color:var(${s.est<0?"--st-esc":"--st-vis"})">${mxn(s.est)}</b> (Crédito reportó ${mxn(c.ld)} el ${fecha(c.lcorte)}, menos ${mxn(s.surt)} surtido a crédito).</div>`:""})()}
+    <div id="qLinea"${pc?"":" hidden"}><div class="qlab">¿Ya tiene línea de crédito autorizada con Tersa?</div><div class="pills"><label><input type="radio" name="qLin" value="si"${lc?" checked":""}>Sí, ya tiene línea${lc&&k?" (de la cuenta "+esc(k.nombre)+")":""}</label><label><input type="radio" name="qLin" value="no">No: hay que pedir documentos</label></div>${(()=>{const s=saldoCred(c);return s?`<div class="hint" style="margin-top:6px">Disponible estimado: <b style="color:var(${s.est<0?"--st-esc":"--st-vis"})">${mxn(s.est)}</b> (Crédito reportó ${mxn(c.ld)} el ${fecha(c.lcorte)}, menos ${mxn(s.surt)} surtido a crédito).</div>`:""})()}
     <div class="hint" style="margin-top:6px">Si no tiene línea, la cotización se liga a la solicitud de crédito del cliente (o la inicia) y los documentos se marcan en la sección Crédito. La vigencia de ${VIG} días sigue corriendo mientras el cliente los junta; solo se pausa cuando están en Crédito y Cobranza.</div></div>
     <div class="acts"><button class="btn pri" type="button" data-cot="nueva">Registrar cotización</button></div>`}
   if(cer.length)h+=`<div class="lbl">Cotizaciones cerradas</div>`+cer.map(x=>`<div class="hi" style="--c:var(${x.estado==="ganada"?"--st-vis":"--st-esc"})"><div class="hi-h"><span>${x.id} · ${fecha(x.cierre)}</span><span>${x.estado==="ganada"?"Ganada":"Perdida"}</span></div><p>${x.estado==="ganada"?`Cotizado ${mxn(x.monto)} · cerrado ${mxn(x.ganado)}${x.factura?" · factura "+esc(x.factura):""}`:`${mxn(x.monto)} · ${x.motivo}`}</p></div>`).join("");
-  el.innerHTML=h+'<span class="toast" id="qMsg" role="status" hidden></span>';el.hidden=!h;
+  el.innerHTML=h+'<span class="toast" id="qMsg" role="status" hidden></span>';el.hidden=!h;pintarTips(id);
 }
 /* ---------- acciones de regional sobre clientes escalados ---------- */
 const esRegional=()=>YO&&["regional","admin","telemarketing"].includes(YO.rol);
@@ -2471,7 +2482,6 @@ async function regAccion(a){
 let docCola=Promise.resolve();
 async function cotAccion(a){
   const id=$("ficha").dataset.cli,q=COTS.find(x=>x.cli===id&&x.estado==="abierta");
-  if((a==="nueva"||a==="ok-ganar")&&!await confirmarAcu(id,a==="nueva"?"cotizar":"cerrar la venta"))return;
   const err=t=>{const m=$("qMsg");m.textContent=t;m.style.color="var(--st-esc)";m.hidden=false};
   let r=null;
   if(a==="nueva"){const m=+$("qMonto").value,v=n=>($("fCot").querySelector(`input[name=${n}]:checked`)||{}).value,pago=v("qPago"),lin=v("qLin");
@@ -2579,11 +2589,22 @@ $("altaForm").addEventListener("submit",async e=>{e.preventDefault();const m=$("
   if(error)return err("No se guardó: "+(error.message.includes("row-level")?"no tienes permiso en esa sucursal.":error.message));
   cerrarAlta();await recargar();abrir(data.id);const t=$("toast");t.textContent=`Se agregó como ${data.tipo.toLowerCase()} (${data.id}). Ya puedes registrar su visita.`;t.style.color="var(--st-vis)";t.hidden=false});
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("alta").hidden)cerrarAlta();else if(!$("ficha").hidden)cerrar()});
+$("fCondX").innerHTML=Object.entries(CAT_ACU).map(([k,[t,ej]],n)=>`<div style="display:grid;gap:8px"><div style="font-size:13px;font-weight:600">${n+1}. ${t} <span class="hint" style="font-weight:400">· puedes elegir varias</span></div>
+  <div class="pills">${SUG_ACU[k].map(o=>`<label><input type="checkbox" name="cd_${k}" value="${esc(o)}">${esc(o)}</label>`).join("")}</div>
+  <input class="txt" id="cdx_${k}" maxlength="400" placeholder="Detalle · ${esc(ej)}" aria-label="Detalle de ${t}"></div>`).join("")+
+  `<div style="display:grid;gap:8px"><div class="qlab">Otra condición (opcional)</div><input class="txt" id="cdOtraN" maxlength="40" placeholder="Nombre (ej.: Seguridad en patio)" aria-label="Nombre de la otra condición"><input class="txt" id="cdOtraT" maxlength="400" placeholder="Qué pide" aria-label="Qué pide"></div>
+  <label class="qlab">Requerimientos del cliente (opcional)<textarea id="cdRq" maxlength="2000" rows="2" placeholder="Medidas y marcas que usa, cómo pide, documentos que exige…"></textarea></label>`;
+// lo que el gerente marcó en «¿pide alguna condición especial?» → [[categoría, texto]], o un error
+function condLeer(){const L=[];for(const k of Object.keys(CAT_ACU)){const ops=vals("cd_"+k),det=$("cdx_"+k).value.trim(),t=ops.join("; ")+(ops.length&&det?": ":"")+det;if(t)L.push([k,t])}
+  const n=$("cdOtraN").value.trim(),t=$("cdOtraT").value.trim();if(n||t){if(n.length<2||t.length<3)return{err:"nombre y detalle de la otra condición"};L.push([n,t])}
+  const rq=$("cdRq").value.trim();if(!L.length&&!rq)return{err:"qué condición pide (o marca No)"};return{L,rq}}
 $("fQs").innerHTML=Q.map(q=>`<fieldset class="q" data-q="${q.k}"${q.si?` data-si="${q.si}"`:""}><legend>${q.t}${q.multi?" <span>· puedes elegir varias</span>":""}</legend><div class="pills${q.big?" big":""}">${q.ops.map((o,i)=>`<label><input type="${q.multi?"checkbox":"radio"}" name="${q.k}" value="${o}" id="${q.k}${i}">${o}</label>`).join("")}</div>${q.k==="horario"?'<input class="txt" id="fTel" placeholder="Nombre o teléfono del encargado, si lo conseguiste" aria-label="Nombre o teléfono del encargado">':""}</fieldset>`).join("")+`<fieldset class="q" data-si="ef"><legend>¿Con quién hablaste? <span>· opcional</span></legend><input class="txt" id="fCNom" autocomplete="off" placeholder="Nombre" aria-label="Nombre de quien atendió"><div class="pills">${["Jefe de compras","Jefe de mantenimiento","Dueño","Otro"].map((o,i)=>`<label><input type="radio" name="puesto" value="${o}" id="puesto${i}">${o}</label>`).join("")}</div><input class="txt" id="fCCel" inputmode="tel" autocomplete="off" placeholder="Celular a 10 dígitos" aria-label="Celular de quien atendió"></fieldset>`;
 const val=k=>($("form").querySelector(`input[name="${k}"]:checked`)||{}).value;
 const vals=k=>[...$("form").querySelectorAll(`input[name="${k}"]:checked`)].map(x=>x.value);
 function actualizarForm(){
-  const cs=caso(val("contacto")),c=cli($("ficha").dataset.cli),av=$("fAviso");
+  const cs=caso(val("contacto")),c=cli($("ficha").dataset.cli),av=$("fAviso"),xa=c&&ACU[c.id],tiene=xa&&(xa.A.length||xa.rq.requerimientos);
+  $("fCond").hidden=cs!=="ef";$("fCondX").hidden=val("cond")!=="si";
+  $("fCondL").innerHTML=(tiene?"¿Pidió alguna condición nueva o cambió alguna?":"¿El cliente pide alguna condición especial?")+" <span>· en su pedido, factura o servicio</span>";
   document.querySelectorAll("#fQs [data-si]").forEach(f=>f.hidden=f.dataset.si!==cs);
   const fallas=((c&&c.intentos)||0)+1;
   av.hidden=cs!=="reint"&&cs!=="dir";
@@ -2613,13 +2634,13 @@ function ckBlock(id){const k=CHK[id],el=$("fCk"),er=enRuta();$("fBody").hidden=!
   if(!k&&er&&er.cli===id){$("fCurso").innerHTML=`<button type="button" class="enruta"><span class="pt" aria-hidden="true"></span><span style="min-width:0"><b>En ruta · ${etaTx(er)}</b><span class="sub">Al llegar toca «Llegué» aquí abajo</span></span><span class="go">Ver ruta</span></button>`;$("fCurso").firstChild.onclick=()=>verRuta(id)}
   if(!k){el.innerHTML=`<div class="hint">Al llegar con el cliente toca «Llegué». Al terminar llenas la visita y tocas «Terminar visita»: así se mide cuánto duró.</div><button class="btn pri" type="button" id="fLlegue" style="justify-self:start">Llegué: iniciar visita (check-in)</button>`;$("fLlegue").onclick=()=>checkin(id);return}
   const min=minDe(k),t=min>=TARDE;
-  el.innerHTML=`<div class="aviso" style="--c:var(${t?"--st-esc":"--st-vis"})">Visita en curso desde las ${hora(k.inicio)}. Al terminar, llena lo de abajo y toca «Terminar visita».</div>`;
+  el.innerHTML=`<div class="aviso" style="--c:var(${t?"--st-esc":"--st-vis"})">Visita en curso desde las ${hora(k.inicio)}. Al terminar, llena lo de abajo y toca «Terminar visita».</div><div data-tipacu></div>`;pintarTips(id);
   // barra grande dentro de la ficha (la barra fija de abajo queda tapada por la ficha)
   const fc=$("fCurso");fc.innerHTML=`<button type="button" class="${t?"tarde":""}"><span class="pt" aria-hidden="true"></span><span style="min-width:0"><b>${t?"¿Ya terminaste?":"Visita en curso"} · <span class="crono" data-ini="${k.inicio}">${crono(k.inicio)}</span></b><span class="sub">Desde las ${hora(k.inicio)}</span></span><span class="go">Terminar visita</span></button>`;
   fc.firstChild.onclick=()=>$("form").scrollIntoView({block:"start",behavior:"smooth"})}
 const crono=ini=>{const s=Math.max(0,Math.floor((Date.now()-new Date(ini))/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,ss=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${ss}`:`${m}:${ss}`};
 setInterval(()=>{const c=document.querySelector("#fCurso:not([hidden]) .crono");if(c&&!$("ficha").hidden)c.textContent=crono(c.dataset.ini)},1000);
-async function checkin(id,pin){if(!await confirmarAcu(id,"atender al cliente"))return;const t=$("toast"),b=$("fLlegue");b.disabled=true;t.textContent="Verificando tu ubicación…";t.style.color="var(--muted)";t.hidden=false;
+async function checkin(id,pin){const t=$("toast"),b=$("fLlegue");b.disabled=true;t.textContent="Verificando tu ubicación…";t.style.color="var(--muted)";t.hidden=false;
   const g=await ubic();
   if(!g){b.disabled=false;t.innerHTML=SIN_GPS;t.style.color="var(--st-esc)";return}
   const{data,error}=await SB.from("checkins").insert({cliente_id:id,latitud:g.lat,longitud:g.lng,precision_m:Math.round(g.acc||0),ubicacion_incorrecta:!!pin}).select("id,cliente_id,correo,inicio,cerrado_en,abandonado,verificacion,distancia_m").single();
@@ -2636,6 +2657,7 @@ $("form").addEventListener("submit",async e=>{e.preventDefault();
   const falta=!con?["cómo fue la visita"]:cs==="reint"?(val("horario")?[]:["cuándo conviene volver"]):cs==="ef"?[["interes","nivel de interés"],["unidades","tamaño de flota"],["paso","siguiente paso"]].filter(([k])=>!val(k)).map(x=>x[1]):[];
   const cel=($("fCCel").value||"").replace(/\D/g,"");
   if(cs==="ef"&&cel&&cel.length!==10)falta.push("celular a 10 dígitos");
+  const cond=cs==="ef"?val("cond"):null,cd=cond==="si"?condLeer():null;if(cd&&cd.err)falta.push(cd.err);
   if(falta.length){t.textContent="Falta: "+falta.join(", ")+".";t.style.color="var(--st-esc)";t.hidden=false;return}
   const k=CHK[id];if(!k)return ckBlock(id);
   btn.disabled=true;t.textContent="Guardando…";t.style.color="var(--muted)";t.hidden=false;
@@ -2648,10 +2670,16 @@ $("form").addEventListener("submit",async e=>{e.preventDefault();
   btn.disabled=false;
   if(error){if(/CHECKIN_(INVALIDO|REQUERIDO)/.test(error.message||"")){await recargar(id);ckBlock(id);t.textContent="Tu check-in ya se había cerrado (pasaron más de 12 horas o ya se usó). Toca «Llegué» otra vez; lo que llenaste se conserva.";t.style.color="var(--st-esc)";return}
     t.textContent="No se guardó: "+(error.message||"revisa tu conexión")+". Intenta de nuevo.";t.style.color="var(--st-esc)";return}
-  await recargar(id);ckBlock(id);const c=cli(id);
+  let cdErr="";  // la visita ya quedó; si las condiciones fallan, se avisa y se pueden agregar desde la ficha
+  if(cd){for(const[cat,texto]of cd.L){const{error:e1}=await SB.rpc("agregar_acuerdo",{cliente:id,categoria:cat,texto});if(e1){cdErr=e1.message;break}}
+    if(!cdErr&&cd.rq){const{error:e2}=await SB.rpc("guardar_requerimientos",{cliente:id,texto:[ACU[id]&&ACU[id].rq.requerimientos,cd.rq].filter(Boolean).join("\n")});if(e2)cdErr=e2.message}}
+  else if(cond==="no"&&!(ACU[id]&&(ACU[id].A.length||ACU[id].rq.requerimientos)))await SB.rpc("marcar_sin_acuerdos",{cliente:id});
+  if(cond)delete ACU[id];
+  await recargar(id);ckBlock(id);const c=cli(id);if(cond)acuBlock(id);
   const vt=vtTxt(nv)+(nv&&nv.duracion_min!=null?` Duró ${nv.duracion_min} min.`:"");
   t.textContent=(c.st==="esc"?"Guardado. Pasó a tu regional.":c.st==="reint"?`Guardado. Vuelve a tu lista la próxima semana · intento ${c.intentos+1} de ${MAX_INT}.`:c.st==="seg"?"Guardado. Queda en seguimiento.":"Visita guardada.")+vt;
-  t.style.color="var(--st-vis)";$("form").reset();actualizarForm()});
+  if(cdErr)t.textContent+=" Las condiciones no se guardaron ("+cdErr+"): agrégalas en su ficha.";else if(cd)t.textContent+=" Condiciones del cliente guardadas.";
+  t.style.color=cdErr?"var(--warn)":"var(--st-vis)";$("form").reset();actualizarForm()});
 // ventas ganadas del periodo y la vista elegida, para cotejar con facturación
 $("csvVentas").onclick=()=>{if(!YO||!["regional","admin"].includes(YO.rol))return;
   const v=$("vista").value,ids=new Set(CL.filter(c=>enVista(c.suc,v)).map(c=>c.id));
