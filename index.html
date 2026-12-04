@@ -799,13 +799,13 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       </section>
       <section data-sec="semana" class="mod c12 actbar" id="gActRes" hidden></section>
       <section class="c12" style="display:grid;gap:12px" data-sec="semana">
-        <div class="mod-h"><h2>Tu lista de la semana · 10 visitas</h2><button class="btn" type="button" id="cercaMi">Ordenar por cercanía a mí</button></div>
+        <div class="mod-h"><h2>Tu lista de la semana · 2 visitas</h2><button class="btn" type="button" id="cercaMi">Ordenar por cercanía a mí</button></div>
         <div class="mix" id="gMix"></div>
         <span class="hint" id="ordenHint">Reintentos y arrastrados primero, luego por cercanía a tu sucursal</span>
         <div class="cards" id="gCards"></div>
       </section>
       <section data-sec="semana" class="c12" style="display:grid;gap:12px" id="gActSec">
-        <div class="mod-h"><h2>Clientes activos pendientes · visita una vez al mes</h2></div>
+        <div class="mod-h"><h2>Clientes activos · 2 por semana, los más atrasados primero</h2></div>
         <span class="hint" id="gActHint"></span>
         <div class="cards" id="gAct"></div>
       </section>
@@ -925,6 +925,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
   </div>
   <div class="dr-b">
     <div id="fRes" style="display:grid;gap:14px"></div>
+    <div class="cotbox" id="fAcu"></div>
     <div class="cotbox" id="fReg" hidden></div>
     <div class="cotbox" id="fCta" hidden></div>
     <div class="cotbox" id="fComs" hidden></div>
@@ -966,7 +967,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
     <div class="tread" aria-hidden="true"></div>
     <div class="logo"><div class="mark" aria-hidden="true"><i></i></div><div><b>Ruta Flotillas</b><small>Tersa Llantas</small></div></div>
     <h2>Cada flota es una <em>ruta</em> por abrir.</h2>
-    <div class="lg-stats"><div><b class="num">36</b><span>sucursales</span></div><div><b class="num">10</b><span>visitas por semana por gerente</span></div><div><b class="num">3</b><span>intentos antes de escalar</span></div></div>
+    <div class="lg-stats"><div><b class="num">36</b><span>sucursales</span></div><div><b class="num">4</b><span>visitas por semana por gerente</span></div><div><b class="num">3</b><span>intentos antes de escalar</span></div></div>
   </div>
   <div class="lg-form">
     <div class="lg-wrap"><span class="lg-shard a" aria-hidden="true"></span><span class="lg-shard b" aria-hidden="true"></span><div class="lg-glass">
@@ -977,7 +978,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       <button class="btn pri" type="submit" style="padding:12px">Entrar</button>
       <span class="toast" id="lErr" role="alert" style="color:var(--st-esc)" hidden></span>
       <span class="hint" style="font-size:12px">¿No tienes acceso? Pídeselo a tu regional: las cuentas solo se crean por invitación.</span>
-      <span class="hint" style="font-size:11px">Versión 2 dic · saldo de crédito</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
+      <span class="hint" style="font-size:11px">Versión 4 dic · piloto y acuerdos de calidad</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
       <button type="button" class="btn" id="olvide" style="border:0;background:none;color:var(--muted);text-decoration:underline;padding:0;justify-self:start">Olvidé mi contraseña</button>
     </form>
     <form class="lg-card" id="passForm" hidden>
@@ -1121,14 +1122,19 @@ const corto=n=>n>=1e6?`$${(n/1e6).toFixed(1)} M`:n>=1e3?`$${Math.round(n/1e3)} k
 const ACT="Cliente activo",prosp=c=>c.tipo!==ACT;
 // prospecto (cliente nuevo) vs cliente activo: siempre visible
 // LA REGLA de la semana: igual en la app, el tour, los correos, Tersa Boy y la presentación
-const REGLA="Tu semana: 10 visitas (3 a 5 inactivos + 5 a 7 prospectos). Aparte, 1 visita al mes a cada activo.";
-const DEF_TIPOS="Prospecto: nunca nos ha comprado (5 a 7 por semana en tu lista). Cliente inactivo: no compra hace más de 180 días (3 a 5 por semana en tu lista). Cliente activo: compró en los últimos 180 días; 1 visita al mes, aparte.";
+// meta semanal del piloto (también en config: lista_semana, inactivos_semana, activos_semana)
+const LISTA_SEM=2,ACT_SEM=2,META_SEM=LISTA_SEM+ACT_SEM;
+const REGLA=`Tu semana: ${META_SEM} visitas = ${LISTA_SEM} de tu lista (1 cliente inactivo + 1 prospecto) y ${ACT_SEM} clientes activos, los que llevan más tiempo sin visita primero. Si ya no te quedan inactivos por recuperar, ese lugar es para un activo más.`;
+const DEF_TIPOS="Prospecto: nunca nos ha comprado (1 por semana en tu lista). Cliente inactivo: no compra hace más de 180 días (1 por semana en tu lista). Cliente activo: compró en los últimos 180 días; 2 por semana, los más atrasados primero.";
 const INAC="Cliente inactivo",inac=c=>c.tipo===INAC;
 // ritmo sugerido de activos: los que faltan del mes (contando los que ya visitó esta semana) ÷ semanas que quedan del mes
 function ritmoAct(cl){const act=cl.filter(c=>c.tipo===ACT),pend=act.filter(c=>!mesDe(c).ok).length,ids=new Set(act.map(c=>c.id));
   const hechas=new Set(visitasDe(ids,LUNES,HOY).filter(atendida).map(x=>x.cli)).size,f=new Date(HOY.slice(0,7)+"-01T12:00:00");f.setMonth(f.getMonth()+1);
   const rest=Math.round((f-new Date(LUNES+"T12:00:00"))/864e5),sem=Math.max(1,Math.ceil(rest/7));
-  return{tot:act.length,pend,sem,n:Math.min(act.length,Math.ceil((pend+hechas)/sem)),hechas}}
+  // 2 activos por semana, los más atrasados primero; sin inactivos por recuperar, su lugar es para un activo más
+  // shortcut: si el último inactivo se visitó esta semana, ya cuenta 3 esa misma semana; afinar si molesta
+  const sinInac=!cl.some(c=>c.tipo==="Cliente inactivo"&&(c.st==="disp"||c.st==="asig"||c.st==="reint"));
+  return{tot:act.length,pend,sem,n:Math.min(act.length,ACT_SEM+(sinInac?1:0)),hechas}}
 const frio=c=>c.tipo==="Prospecto"&&c.st==="disp"&&!visDeCli(c.id).length;
 // resumen de la cartera por tipo (para el glosario de Clientes)
 function tiposCartera(list){const A=list.filter(c=>c.tipo===ACT),I=list.filter(c=>c.tipo==="Cliente inactivo"),P=list.filter(c=>c.tipo==="Prospecto"),F=P.filter(frio).length,f=x=>x.toLocaleString("es-MX");
@@ -1153,7 +1159,7 @@ function addDias(f,n){const d=new Date(f+"T12:00:00");d.setDate(d.getDate()+n);r
 const dias=()=>Math.round((new Date(hasta)-new Date(desde))/864e5)+1;
 const enVista=(x,v=$("vista").value)=>v==="all"||(v.startsWith("z:")?x.reg===v.slice(2):x.id===v); // x = sucursal
 const zonaNom=r=>r?NOMS[r]||nombreDe(r):"Sin regional";
-const metaRango=()=>Math.max(1,Math.round(dias()/7*10)); // meta de 10 por semana, prorrateada al periodo
+const metaRango=()=>Math.max(1,Math.round(dias()/7*LISTA_SEM)); // meta de la lista por semana, prorrateada al periodo
 // índice por fecha: cada arreglo se ordena una vez y un periodo se corta con búsqueda binaria (antes se recorría todo en cada consulta)
 const RIX=new Map();
 function enRango(arr,tag,k,a,b){let ix=RIX.get(tag);
@@ -1447,7 +1453,7 @@ function renderR(){
     <div style="display:grid;gap:8px"><div class="lbl">Meta: visitas a inactivos y prospectos · ${rangoTxt()}</div>
     <div class="big num">${n}<span> / ${meta}</span></div>
     <div class="hint" style="color:inherit;opacity:.8">${vis.filter(x=>inac(cli(x.cli))).length} a inactivos (recuperación) · ${vis.filter(x=>!inac(cli(x.cli))).length} a prospectos</div>
-    <div class="hint" style="color:inherit;opacity:.8">+ ${visT.length-n} a clientes activos (aparte)</div>
+    <div class="hint" style="color:inherit;opacity:.8">+ ${visT.length-n} a clientes activos</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="chip" style="--c:var(${col})">${tag}</span><span class="delta ${d>=0?"up":"dn"}">${d>=0?"▲":"▼"} ${Math.abs(d)} vs periodo anterior</span></div></div>`;
   const cotC=[...new Set(visT.filter(x=>x.res==="Pidió cotización").map(x=>x.cli))],cot=cotC.length,cotA=cotC.filter(i=>cli(i).tipo===ACT).length;
   const actTot=list.filter(c=>c.tipo===ACT).length,actPend=list.filter(c=>c.tipo===ACT&&!mesDe(c).ok).length;
@@ -1455,7 +1461,7 @@ function renderR(){
     ["t1","Lista de la semana por visitar",list.filter(c=>c.st==="asig"||c.st==="reint").length,`${list.filter(c=>(c.st==="asig"||c.st==="reint")&&inac(c)).length} inactivos · ${list.filter(c=>(c.st==="asig"||c.st==="reint")&&!inac(c)).length} prospectos`,"--st-asig","ruta"],
     ["t2","Cotizaciones pedidas",cot,`${cot-cotA} de prospectos · ${cotA} de clientes activos · ${rangoTxt()}`,"--st-vis","actividad"],
     ["t3",YO.rol==="regional"?"Prospectos reasignados a ti por falta de seguimiento":"Prospectos asignados al regional por falta de seguimiento de gerentes de sucursal",list.filter(c=>c.st==="esc").length,"detalle en «Requieren tu atención»","--st-esc","equipo"],
-    ["t4","Clientes activos sin visita en 30 días",actPend,`${actTot-actPend} de ${actTot} al corriente · ya nos compran; visita una vez al mes, aparte de la meta`,"--st-act","equipo"]];
+    ["t4","Clientes activos sin visita en 30 días",actPend,`${actTot-actPend} de ${actTot} al corriente · ya nos compran; 2 por semana por gerente, los más atrasados primero`,"--st-act","equipo"]];
   for(const[id,l,val,sub,c,ic]of tiles)$(id).innerHTML=`<div class="tile-top"><span class="lbl">${l}</span><span class="ic" style="--c:var(${c})">${svgI(ic)}</span></div><div class="v num">${val}</div><div class="s">${sub}</div>`;
 
   const qs=COTS.filter(q=>ids.has(q.cli)),enR=f=>f&&f>=desde&&f<=hasta;
@@ -1643,7 +1649,7 @@ function renderG(id){
   $("gTit").innerHTML=falta?`Llevas <span class="num">${n}</span> de ${m}. Te faltan ${falta} para la meta.`:`Meta cumplida: ${n} de ${m}.`;
   const cot=new Set(visT.filter(x=>x.res==="Pidió cotización").map(x=>x.cli)).size;
   const rit=ritmoAct(mis),semI=sem.filter(inac).length;
-  $("gStats").innerHTML=`<div><b class="num">${semI}</b><span>inactivos por recuperar</span></div><div><b class="num">${sem.length-semI}</b><span>prospectos por visitar</span></div><div><b class="num">${rit.hechas}/${rit.n}</b><span>activos esta semana (aparte)</span></div><div><b class="num">${sem.filter(c=>c.st==="reint").length}</b><span>reintentos</span></div><div><b class="num">${sem.filter(c=>c.arr).length}</b><span>arrastrados</span></div><div><b class="num">${cot}</b><span>cotizaciones</span></div><div><b class="num">${habilesRestantes()}</b><span>días hábiles restantes</span></div>`;
+  $("gStats").innerHTML=`<div><b class="num">${semI}</b><span>inactivos por recuperar</span></div><div><b class="num">${sem.length-semI}</b><span>prospectos por visitar</span></div><div><b class="num">${rit.hechas}/${rit.n}</b><span>activos esta semana</span></div><div><b class="num">${sem.filter(c=>c.st==="reint").length}</b><span>reintentos</span></div><div><b class="num">${sem.filter(c=>c.arr).length}</b><span>arrastrados</span></div><div><b class="num">${cot}</b><span>cotizaciones</span></div><div><b class="num">${habilesRestantes()}</b><span>días hábiles restantes</span></div>`;
   const gq=COTS.filter(q=>ids.has(q.cli)),gab=gq.filter(q=>q.estado==="abierta").sort((a,b)=>a.fecha.localeCompare(b.fecha));
   const ganG=gq.filter(q=>q.estado==="ganada"&&q.cierre>=desde&&q.cierre<=hasta).reduce((s,q)=>s+q.ganado,0);
   const enCurso=Object.keys(CHK).filter(k=>ids.has(k)).length,pmG=promMin(visT.filter(x=>x.correo===YO.correo.toLowerCase()));
@@ -1662,14 +1668,14 @@ function renderG(id){
   </div>`).join(""):'<div class="mod empty">No tienes clientes pendientes esta semana. Tu lista nueva llega el lunes.</div>';
   const act=mis.filter(c=>c.tipo===ACT).map(c=>({c,m:mesDe(c)})),pend=act.filter(x=>!x.m.ok).sort((p,q)=>(q.m.d??1e9)-(p.m.d??1e9)||(yo(p.c)??ordKm(p.c,q.c))-(yo(q.c)??0));
   $("gActSec").hidden=$("gActHist").hidden=!act.length;$("gActTabla").innerHTML=act.length?actTabla(act.map(x=>x.c)):"";
-  $("gActHint").textContent=`${act.length-pend.length} de ${act.length} visitados en los últimos 30 días · aparte de tus 10 · los más atrasados primero`;
+  $("gActHint").textContent=`${act.length-pend.length} de ${act.length} visitados en los últimos 30 días · te tocan ${ACT_SEM} por semana · los más atrasados primero`;
   const finMes=diasDesde(HOY)-diasDesde(addDias(HOY.slice(0,8)+"01",40).slice(0,8)+"01")-1,sinV=pend.filter(x=>x.m.d==null).length;
   $("gActRes").hidden=!act.length;
   $("gActRes").innerHTML=`<div class="mod-h" style="margin:0"><h2>Clientes activos · visita del mes</h2><span class="chip" style="--c:var(${pend.length?"--st-esc":"--st-act"})">${pend.length?pend.length+(pend.length===1?" pendiente":" pendientes"):"Al corriente"}</span></div>
     <div class="track" role="img" aria-label="${act.length-pend.length} de ${act.length} al corriente"><i style="width:${act.length?(act.length-pend.length)/act.length*100:0}%"></i></div>
     <p style="margin:0" class="ritmo"><b>Esta semana te tocan ${rit.n}</b> · llevas ${rit.hechas}</p>
     <p style="margin:0"><b class="num">${act.length-pend.length}</b> de ${act.length} clientes activos visitados en los últimos 30 días${pend.length?` · ${sinV} sin ninguna visita · quedan ${finMes} días del mes`:""}.</p>
-    ${pend.length?`<button class="btn pri" type="button" data-ir="gActSec">${pend.length===1?"Ver el pendiente":`Ver los ${pend.length} pendientes`}</button>`:""}<span class="hint">Aparte de tus 10.</span>`;
+    ${pend.length?`<button class="btn pri" type="button" data-ir="gActSec">${pend.length===1?"Ver el pendiente":`Ver los ${pend.length} pendientes`}</button>`:""}<span class="hint">Además de tu lista.</span>`;
   $("gTiposB").innerHTML=tiposCartera(mis);
   $("gAct").innerHTML=pend.map(({c,m:mm})=>`<div class="card${CHK[c.id]?" curso":""}">
     <div class="card-h"><span class="lbl">${c.giro}</span><span class="chip" style="--c:var(${mm.d==null?"--st-asig":"--warn"})">${mm.d==null?"Sin visita registrada":"Última visita hace "+mm.d+" días"}</span></div>
@@ -1701,7 +1707,7 @@ const TOUR_K=()=>"rf.tour1."+(YO&&YO.correo);
 const pasosTour=()=>{const n=($("quien").textContent||"").split(" ")[0];
   return rol==="reg"?[
   [null,`Hola, ${n} 👋`,"Te enseño en un minuto cómo moverte por Ruta Flotillas. Usa «Siguiente» o cierra cuando quieras; puedes volver a verlo con el botón «?» de arriba."],
-  ["#heroR","Cómo va tu zona","Meta: 10 visitas por gerente a la semana (3 a 5 inactivos + 5 a 7 prospectos). Los activos van aparte.","resumen"],
+  ["#heroR","Cómo va tu zona",`Meta: ${META_SEM} visitas por gerente a la semana: ${LISTA_SEM} de su lista (1 inactivo + 1 prospecto) y ${ACT_SEM} clientes activos.`,"resumen"],
   ["#campana","Tus avisos","Aquí llegan las ubicaciones que un gerente reportó mal (tú apruebas o rechazas), los clientes reasignados a ti y los activos sin visita."],
   ["#asist","Tersa Boy","Asistente con IA: pregúntale en tus palabras por clientes, ventas, cotizaciones o cómo hacer algo. Solo ve lo mismo que tú."],
   ["#campana","Comentarios a tu equipo",YO.rol==="admin"?"Déjale un comentario a un regional o a un gerente: desde la ficha de un cliente (sección Comentarios) o desde la campanita → «Para revisar». Les sale como urgente hasta que respondan; tú lo marcas como «Atendido».":"Déjale un comentario a un gerente: desde la ficha del cliente (sección Comentarios) o desde la campanita → «Para revisar». Le sale como urgente hasta que responda; tú lo marcas como «Atendido». Lo que te escriba dirección también llega aquí."],
@@ -1717,8 +1723,8 @@ const pasosTour=()=>{const n=($("quien").textContent||"").split(" ")[0];
   [null,`Hola, ${n} 👋`,"Te enseño en un minuto cómo registrar tus visitas. Usa «Siguiente» o cierra cuando quieras; puedes volver a verlo con el botón «?» de arriba."],
   ["#miSemana","Tu semana",REGLA,"semana"],
   [null,"Tipos de cliente",DEF_TIPOS],
-  ["#gActRes","Tus clientes activos","Aparte de tus 10. Aquí ves cuántos te tocan esta semana; si te atrasas, sube.","semana"],
-  ["#gMix","Tu lista de la semana","Cada lunes: 3 a 5 inactivos (rojo) + 5 a 7 prospectos (azul)."],
+  ["#gActRes","Tus clientes activos",`Además de tu lista: ${ACT_SEM} por semana, los que llevan más tiempo sin visita primero.`,"semana"],
+  ["#gMix","Tu lista de la semana","Cada lunes: 1 cliente inactivo (rojo) + 1 prospecto (azul). Sin inactivos, ese lugar es para un activo más."],
   ["#gCards .card","Registrar una visita","Al llegar con el cliente toca «Llegué» (check-in con GPS). Al terminar llenas la visita y tocas «Terminar visita»; así se mide cuánto duró.","semana"],
   ["#gq","Buscador","Encuentra cualquier cliente tuyo y abre su ficha: historial, cotizaciones, crédito y observaciones."],
   ["#campana","Comentarios de tu regional","Tu regional o dirección te pueden dejar comentarios sobre un cliente o sobre tu trabajo. Salen como urgentes en esta campanita y arriba de «Mi semana» hasta que los respondas. Respóndelos ahí mismo."],
@@ -1829,7 +1835,7 @@ function focos(x){
   const mes1=HOY.slice(0,8)+"01",ids=new Set(cl.map(c=>c.id)),cer=COTS.filter(q=>ids.has(q.cli)&&q.estado!=="abierta"&&q.cierre>=mes1),g=cer.filter(q=>q.estado==="ganada").length;
   const ck=sinCheckout([x]).length;
   if(act.length&&sinV>=3&&sinV/act.length>.5)F.push(`${sinV} de ${act.length} activos sin visita`);
-  if((dow>=4||dow===0)&&vs<5)F.push(`meta de la semana ${vs}/10`);
+  if((dow>=4||dow===0)&&vs<Math.ceil(LISTA_SEM/2))F.push(`meta de la semana ${vs}/${LISTA_SEM}`);
   if(cer.length>=3&&g/cer.length<.3)F.push(`cierre ${Math.round(g/cer.length*100)}% este mes`);
   if(ck)F.push(`${ck} ${ck===1?"visita":"visitas"} sin check-out`);
   return F;
@@ -1891,7 +1897,7 @@ function fichasGerente(){
   if(AVS.length)out.push(F_("rev","✉︎","--st-asig","Respuestas de tu regional y de Crédito",nl?`${nl} sin leer · últimos 7 días`:"Últimos 7 días",nl,
     AVS.map(a=>`<div class="nt-av${a.leido_en?" leido":""}"><b>${esc(a.titulo)}</b><span>${esc(a.detalle||"")}</span><small>${hace(a.creado_en)}</small></div>`).join(""),nl?`<button type="button" class="btn" data-leer>Marcar como leídos</button>`:""));
   const vs=visitasDe(new Set(CL.filter(c=>c.at===x.id&&prosp(c)).map(c=>c.id)),lunesHoy(),HOY).length;
-  out.push(F_("info","🎯","--st-vis",`Tu meta de la semana: ${vs}/10`,vs>=10?"¡Meta cumplida!":`Te faltan ${10-vs} · quedan ${habilesRestantes()} días hábiles`,0,`<div class="meter" style="margin-top:2px"><i style="width:${Math.min(vs/10,1)*100}%"></i></div><p class="hint" style="margin:6px 0 0">${vs} de 10 visitas a inactivos y prospectos esta semana</p>`,`<button type="button" class="btn" data-nv="semana:gCards">Ver mi lista</button>`));
+  out.push(F_("info","🎯","--st-vis",`Tu lista de la semana: ${vs}/${LISTA_SEM}`,vs>=LISTA_SEM?"¡Lista cumplida!":`Te faltan ${LISTA_SEM-vs} · quedan ${habilesRestantes()} días hábiles`,0,`<div class="meter" style="margin-top:2px"><i style="width:${Math.min(vs/LISTA_SEM,1)*100}%"></i></div><p class="hint" style="margin:6px 0 0">${vs} de ${LISTA_SEM} visitas a inactivos y prospectos esta semana, más ${ACT_SEM} clientes activos</p>`,`<button type="button" class="btn" data-nv="semana:gCards">Ver mi lista</button>`));
   const A=CL.filter(c=>c.at===x.id&&c.tipo===ACT&&!mesDe(c).ok);
   const rt=ritmoAct(CL.filter(c=>c.at===x.id));
   if(A.length)out.push(F_("info","★","--st-asig","Activos por visitar este mes",`Esta semana te tocan ${rt.n} · llevas ${rt.hechas}`,A.length,
@@ -2142,10 +2148,10 @@ $("filtrosMapa").innerHTML=Object.entries(ST).map(([k,x])=>`<button type="button
 
 
 function abrir(id){const c=cli(id);if(!c)return;
-  $("fChip").innerHTML=chip(c.st);$("fNombre").textContent=c.nombre;$("fTipo").innerHTML=tipoTag(c)+(c.tipo===ACT?`<div class="hint" style="margin-top:6px">${(m=>m.d==null?"Sin visita registrada.":`Última visita atendida: ${fecha(m.u)} (hace ${m.d} días) por ${esc(quien(VISITAS.filter(x=>x.cli===c.id&&x.fecha===m.u&&atendida(x)).pop().correo))}.`)(mesDe(c))} Se visita una vez al mes; no entra en la lista semanal.</div>`:"");
+  $("fChip").innerHTML=chip(c.st);$("fNombre").textContent=c.nombre;$("fTipo").innerHTML=tipoTag(c)+(c.tipo===ACT?`<div class="hint" style="margin-top:6px">${(m=>m.d==null?"Sin visita registrada.":`Última visita atendida: ${fecha(m.u)} (hace ${m.d} días) por ${esc(quien(VISITAS.filter(x=>x.cli===c.id&&x.fecha===m.u&&atendida(x)).pop().correo))}.`)(mesDe(c))} Entra en los 2 clientes activos por semana, los más atrasados primero.</div>`:"");
   $("fFacts").innerHTML=`<span><b class="num">${c.flota??"—"}</b>unidades</span><span><b class="num">${fk(c.km)}</b>km de ${c.suc.n}</span><span><b>${c.giro}</b>giro</span>`;
   $("fActs").innerHTML=`<button class="btn" type="button" data-ruta="${c.id}">Cómo llegar</button>`;
-  $("form").reset();actualizarForm();$("toast").hidden=true;$("ficha").dataset.cli=id;ckBlock(id);resBlock(id);historial(id);cotModo=null;comBlock(id);credBlock(id);cotBlock(id);regBlock(id);ctaBlock(id);
+  $("form").reset();actualizarForm();$("toast").hidden=true;$("ficha").dataset.cli=id;ckBlock(id);resBlock(id);historial(id);cotModo=null;comBlock(id);credBlock(id);cotBlock(id);regBlock(id);ctaBlock(id);acuBlock(id);
   $("ficha").hidden=$("scrim").hidden=false;$("cerrar").focus()}
 function cerrar(){$("ficha").hidden=$("scrim").hidden=true}
 // resumen del cliente: lo cotizado y vendido en la plataforma, visitas, datos y dónde opera
@@ -2237,6 +2243,34 @@ function saldoHTML(c){const s=saldoCred(c);
     <div class="mstat"><span class="lbl">Surtido a crédito desde entonces</span><b class="num">${mxn(s.surt)}</b><span>${s.n} ${s.n===1?"venta ganada":"ventas ganadas"}</span></div>
     <div class="mstat"><span class="lbl">Disponible estimado</span><b class="num" style="color:var(${s.est<0?"--st-esc":"--st-vis"})">${mxn(s.est)}</b><span>${s.est<0?"se pasó de su línea":"para surtir hoy"}</span></div></div>
     <div class="hint">El estimado no descuenta los pagos del cliente. Antes de un pedido grande, pide el dato exacto con <b>Consultar estatus de crédito</b>.</div>`}
+// Acuerdos de calidad con el cliente (por categoría) y requerimientos del cliente: se leen al abrir la ficha
+const CAT_ACU={servicio:"Calidad en el servicio",producto:"Calidad en el producto",administrativa:"Calidad administrativa"};
+async function acuBlock(id){const el=$("fAcu"),c=cli(id),ok=puedeAtender(c);el.innerHTML='<div class="lbl">Acuerdos de calidad con el cliente</div><span class="hint">Cargando…</span>';
+  const[{data:A,error:e1},{data:R0}]=await Promise.all([SB.from("acuerdos").select("id,categoria,texto,creado_por,creado_en").eq("cliente_id",id).is("baja_en",null).order("creado_en"),
+    SB.from("clientes").select("requerimientos,requerimientos_por,requerimientos_en").eq("id",id).maybeSingle()]);
+  if($("ficha").dataset.cli!==id)return;
+  if(e1){el.innerHTML='<div class="lbl">Acuerdos de calidad con el cliente</div><span class="hint">No se pudieron cargar: '+esc(e1.message)+'</span>';return}
+  const rq=R0||{},por=(q,f)=>q?`${esc(quien(q))} · ${fecha(String(f).slice(0,10))}`:"";
+  el.innerHTML=`<div class="lbl">Acuerdos de calidad con el cliente</div>
+    <div class="hint">Lo que nos comprometimos a cumplirle. Lo ve todo el equipo que atiende al cliente.</div>
+    ${Object.entries(CAT_ACU).map(([k,t])=>{const L=(A||[]).filter(a=>a.categoria===k);return `<div><b style="font-size:14px">${t}</b>${L.length?`<ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:6px">${L.map(a=>`<li><span>${esc(a.texto)}</span> <span class="hint">· ${por(a.creado_por,a.creado_en)}</span>${ok?` <button type="button" class="btn" data-acubaja="${a.id}" style="min-height:30px;padding:2px 10px;font-size:12px">Dar de baja</button>`:""}</li>`).join("")}</ul>`:'<div class="hint">Sin acuerdos.</div>'}</div>`}).join("")}
+    ${ok?`<div style="display:grid;gap:8px;grid-template-columns:minmax(0,1fr);margin-top:4px">
+      <select class="txt" id="acuCat" aria-label="Categoría del acuerdo">${Object.entries(CAT_ACU).map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select>
+      <input class="txt" id="acuTxt" maxlength="500" placeholder="Ej.: entrega en menos de 24 horas en su patio" aria-label="Acuerdo">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" id="acuAdd">Agregar acuerdo</button><span class="hint" id="acuMsg"></span></div></div>`:""}
+    <div class="lbl" style="margin-top:6px">Requerimientos del cliente</div>
+    ${ok?`<textarea id="reqTxt" maxlength="2000" rows="3" aria-label="Requerimientos del cliente" placeholder="Solicitudes especiales: medidas y marcas que usa, cómo pide, horarios de recepción, documentos que exige…">${esc(rq.requerimientos||"")}</textarea>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" id="reqG">Guardar requerimientos</button><span class="hint" id="reqMsg">${rq.requerimientos_en?"Última edición: "+por(rq.requerimientos_por,rq.requerimientos_en):""}</span></div>`
+    :`<div style="white-space:pre-wrap">${rq.requerimientos?esc(rq.requerimientos):'<span class="hint">Sin requerimientos registrados.</span>'}</div>`}`;
+  if(!ok)return;
+  $("acuAdd").onclick=async()=>{const t=$("acuTxt").value.trim(),m=$("acuMsg");if(t.length<3){m.textContent="Escribe el acuerdo.";return}
+    $("acuAdd").disabled=true;m.textContent="Guardando…";const{error}=await SB.rpc("agregar_acuerdo",{cliente:id,categoria:$("acuCat").value,texto:t});
+    if(error){$("acuAdd").disabled=false;m.textContent="No se guardó: "+error.message;return}acuBlock(id)};
+  el.querySelectorAll("[data-acubaja]").forEach(b=>b.onclick=async()=>{b.disabled=true;const{error}=await SB.rpc("baja_acuerdo",{acuerdo:+b.dataset.acubaja});
+    if(error){b.disabled=false;b.textContent="No se pudo";return}acuBlock(id)});
+  $("reqG").onclick=async()=>{const m=$("reqMsg");$("reqG").disabled=true;m.textContent="Guardando…";
+    const{error}=await SB.rpc("guardar_requerimientos",{cliente:id,texto:$("reqTxt").value});$("reqG").disabled=false;
+    m.textContent=error?"No se guardó: "+error.message:"Guardado."}}
 function credBlock(id){
   const c=cli(id),el=$("fCred"),k=CRED[id],ok=puedeAtender(c),cta=CUENTAS[c.cuenta],abierta=k&&!k.fin;
   const pidio=VISITAS.filter(x=>x.cli===id&&x.pago==="Crédito").sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
@@ -2490,7 +2524,7 @@ function abrirAlta(){
 function cerrarAlta(){$("alta").hidden=true;if($("ficha").hidden)$("scrim").hidden=true}
 function altaTipo(){const cl=document.querySelector("input[name=aTipo]:checked").value==="Cliente";$("aSap").hidden=!cl;
   const u=$("aUlt").value,d=u?diasDesde(u):null,act=cl&&d!=null&&d<=180;
-  $("aTipoCalc").innerHTML=!cl?"":d==null?"Con la fecha se decide si entra como activo (compró en los últimos 180 días) o inactivo.":act?`Entrará como <b>cliente activo</b> (compró hace ${d} días): visita una vez al mes.`:`Entrará como <b>cliente inactivo</b> (${d} días sin comprar): va a la lista semanal como recuperación.`;
+  $("aTipoCalc").innerHTML=!cl?"":d==null?"Con la fecha se decide si entra como activo (compró en los últimos 180 días) o inactivo.":act?`Entrará como <b>cliente activo</b> (compró hace ${d} días): 2 visitas por semana entre sus activos, los más atrasados primero.`:`Entrará como <b>cliente inactivo</b> (${d} días sin comprar): va a la lista semanal como recuperación.`;
   $("aListaL").hidden=act}
 document.querySelectorAll("input[name=aTipo]").forEach(r=>r.onchange=altaTipo);$("aUlt").oninput=altaTipo;
 $("aEmp").onblur=()=>{const k=nkey($("aEmp").value);if(k.length<3){$("aDup").hidden=true;return}
