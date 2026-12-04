@@ -907,6 +907,10 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
   <p class="hint">Te llegan los avisos y comentarios como notificación aunque la tengas cerrada.</p>
   <ol class="inst-pasos"><li>Toca <b>Descargar app</b>.</li><li>Abre el archivo descargado. Si Android lo pide, activa <b>Permitir de esta fuente</b> y regresa.</li><li>Toca <b>Instalar</b>. Si sale «app desconocida», toca <b>Más detalles → Instalar de todas formas</b>.</li><li>Abre <b>Ruta Flotillas</b>, entra con tu correo y toca <b>Permitir</b> en las notificaciones.</li></ol>
   <a class="btn pri" id="instSi" href="app/ruta-flotillas.apk" download="Ruta-Flotillas.apk">Descargar app</a><button type="button" class="btn" id="instNo">Ahora no</button></div></dialog>
+<dialog class="notif" id="acuDlg" aria-labelledby="acuDlgT"><form method="dialog" style="display:grid;gap:14px;padding:20px;max-width:520px">
+  <h2 id="acuDlgT" style="margin:0;font-size:20px"></h2><div class="hint">Acuerdos de calidad: revísalos y tómalos en cuenta en lo que vas a hacer.</div>
+  <div id="acuDlgB" style="display:grid;gap:12px"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" value="no">Cancelar</button><button class="btn pri" value="ok">Ya los revisé, continuar</button></div></form></dialog>
 <dialog class="notif lleg" id="llegada" aria-labelledby="llegT"><div class="lleg-b"><div class="lleg-ic" aria-hidden="true">📍</div><h2 id="llegT">Llegaste</h2><p class="hint" id="llegTx"></p><button type="button" class="btn pri" id="llegSi">Iniciar visita (check-in)</button><button type="button" class="btn" id="llegNo">Todavía no</button></div></dialog>
 <dialog class="notif ruta" id="ruta" aria-labelledby="rutaT">
   <div class="notif-h"><div><h2 id="rutaT">Cómo llegar</h2><span class="hint" id="rutaInfo"></span></div><button type="button" class="ghost-x" id="rutaX" aria-label="Cerrar mapa">✕</button></div>
@@ -924,8 +928,8 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
     <div class="fcurso" id="fCurso" role="status" hidden></div>
   </div>
   <div class="dr-b">
-    <div id="fRes" style="display:grid;gap:14px"></div>
     <div class="cotbox" id="fAcu"></div>
+    <div id="fRes" style="display:grid;gap:14px"></div>
     <div class="cotbox" id="fReg" hidden></div>
     <div class="cotbox" id="fCta" hidden></div>
     <div class="cotbox" id="fComs" hidden></div>
@@ -978,7 +982,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       <button class="btn pri" type="submit" style="padding:12px">Entrar</button>
       <span class="toast" id="lErr" role="alert" style="color:var(--st-esc)" hidden></span>
       <span class="hint" style="font-size:12px">¿No tienes acceso? Pídeselo a tu regional: las cuentas solo se crean por invitación.</span>
-      <span class="hint" style="font-size:11px">Versión 4 dic · piloto y acuerdos de calidad</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
+      <span class="hint" style="font-size:11px">Versión 4 dic · acuerdos de calidad</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
       <button type="button" class="btn" id="olvide" style="border:0;background:none;color:var(--muted);text-decoration:underline;padding:0;justify-self:start">Olvidé mi contraseña</button>
     </form>
     <form class="lg-card" id="passForm" hidden>
@@ -2243,34 +2247,53 @@ function saldoHTML(c){const s=saldoCred(c);
     <div class="mstat"><span class="lbl">Surtido a crédito desde entonces</span><b class="num">${mxn(s.surt)}</b><span>${s.n} ${s.n===1?"venta ganada":"ventas ganadas"}</span></div>
     <div class="mstat"><span class="lbl">Disponible estimado</span><b class="num" style="color:var(${s.est<0?"--st-esc":"--st-vis"})">${mxn(s.est)}</b><span>${s.est<0?"se pasó de su línea":"para surtir hoy"}</span></div></div>
     <div class="hint">El estimado no descuenta los pagos del cliente. Antes de un pedido grande, pide el dato exacto con <b>Consultar estatus de crédito</b>.</div>`}
-// Acuerdos de calidad con el cliente (por categoría) y requerimientos del cliente: se leen al abrir la ficha
-const CAT_ACU={servicio:"Calidad en el servicio",producto:"Calidad en el producto",administrativa:"Calidad administrativa"};
-async function acuBlock(id){const el=$("fAcu"),c=cli(id),ok=puedeAtender(c);el.innerHTML='<div class="lbl">Acuerdos de calidad con el cliente</div><span class="hint">Cargando…</span>';
-  const[{data:A,error:e1},{data:R0}]=await Promise.all([SB.from("acuerdos").select("id,categoria,texto,creado_por,creado_en").eq("cliente_id",id).is("baja_en",null).order("creado_en"),
+// Acuerdos de calidad con el cliente: lo que exige y hay que cumplirle. 3 categorías fijas (en este orden) + las que agreguen
+const CAT_ACU={producto:["Producto","Ej.: solo Michelin X Multi D en tracción; si no hay esa, no quiere otra"],
+  facturacion:["Facturación","Ej.: facturar el día 25 con concepto «Servicio de llantas» y su orden de compra"],
+  servicio:["Servicio","Ej.: entrega en menos de 24 h en su patio; visitas los martes de 9 a 11"]};
+const catNom=k=>CAT_ACU[k]?CAT_ACU[k][0]:k.charAt(0).toUpperCase()+k.slice(1);
+const ACU={};  // acuerdos y requerimientos por cliente, para la ficha y el aviso
+async function leerAcu(id){
+  const[{data:A,error},{data:R0}]=await Promise.all([SB.from("acuerdos").select("id,categoria,texto,creado_por,creado_en").eq("cliente_id",id).is("baja_en",null).order("creado_en"),
     SB.from("clientes").select("requerimientos,requerimientos_por,requerimientos_en").eq("id",id).maybeSingle()]);
+  if(error)throw error;const r=Array.isArray(R0)?R0[0]:R0;return ACU[id]={A:A||[],rq:r||{}}}
+// lista agrupada: primero Producto, Facturación y Servicio; luego las categorías que se agregaron
+function acuHTML(x,ok){const cats=[...Object.keys(CAT_ACU),...[...new Set(x.A.map(a=>a.categoria))].filter(k=>!CAT_ACU[k]).sort()],
+  por=(q,f)=>q?`${esc(quien(q))} · ${fecha(String(f).slice(0,10))}`:"";
+  return cats.map((k,n)=>{const L=x.A.filter(a=>a.categoria===k);return `<div><b style="font-size:14px">${n<3?n+1+". ":""}${esc(catNom(k))}</b>${L.length?`<ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:6px">${L.map(a=>`<li><span>${esc(a.texto)}</span> <span class="hint">· ${por(a.creado_por,a.creado_en)}</span>${ok?` <button type="button" class="btn" data-acubaja="${a.id}" style="min-height:30px;padding:2px 10px;font-size:12px">Dar de baja</button>`:""}</li>`).join("")}</ul>`:'<div class="hint">Sin acuerdos.</div>'}</div>`}).join("")}
+async function acuBlock(id){const el=$("fAcu"),c=cli(id),ok=puedeAtender(c);el.style.borderColor="";el.innerHTML='<div class="lbl">Acuerdos de calidad con el cliente</div><span class="hint">Cargando…</span>';
+  let x;try{x=await leerAcu(id)}catch(e){if($("ficha").dataset.cli===id)el.innerHTML='<div class="lbl">Acuerdos de calidad con el cliente</div><span class="hint">No se pudieron cargar: '+esc(e.message)+'</span>';return}
   if($("ficha").dataset.cli!==id)return;
-  if(e1){el.innerHTML='<div class="lbl">Acuerdos de calidad con el cliente</div><span class="hint">No se pudieron cargar: '+esc(e1.message)+'</span>';return}
-  const rq=R0||{},por=(q,f)=>q?`${esc(quien(q))} · ${fecha(String(f).slice(0,10))}`:"";
+  const rq=x.rq,hay=x.A.length||rq.requerimientos;if(hay)el.style.borderColor="var(--warn)";
   el.innerHTML=`<div class="lbl">Acuerdos de calidad con el cliente</div>
-    <div class="hint">Lo que nos comprometimos a cumplirle. Lo ve todo el equipo que atiende al cliente.</div>
-    ${Object.entries(CAT_ACU).map(([k,t])=>{const L=(A||[]).filter(a=>a.categoria===k);return `<div><b style="font-size:14px">${t}</b>${L.length?`<ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:6px">${L.map(a=>`<li><span>${esc(a.texto)}</span> <span class="hint">· ${por(a.creado_por,a.creado_en)}</span>${ok?` <button type="button" class="btn" data-acubaja="${a.id}" style="min-height:30px;padding:2px 10px;font-size:12px">Dar de baja</button>`:""}</li>`).join("")}</ul>`:'<div class="hint">Sin acuerdos.</div>'}</div>`}).join("")}
-    ${ok?`<div style="display:grid;gap:8px;grid-template-columns:minmax(0,1fr);margin-top:4px">
-      <select class="txt" id="acuCat" aria-label="Categoría del acuerdo">${Object.entries(CAT_ACU).map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select>
-      <input class="txt" id="acuTxt" maxlength="500" placeholder="Ej.: entrega en menos de 24 horas en su patio" aria-label="Acuerdo">
+    <div class="hint">${hay?"<b>Revísalos antes de cualquier atención, cotización o pedido.</b> ":""}Lo que el cliente exige y nos comprometimos a cumplirle; lo ve todo el equipo que lo atiende.</div>
+    ${acuHTML(x,ok)}
+    ${ok?`<div style="display:grid;gap:8px;margin-top:4px">
+      <select class="txt" id="acuCat" aria-label="Categoría del acuerdo">${Object.entries(CAT_ACU).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join("")}<option value="otra">Otra categoría…</option></select>
+      <input class="txt" id="acuCatN" maxlength="40" placeholder="Nombre de la categoría (ej.: Seguridad en patio)" aria-label="Nombre de la categoría" hidden>
+      <input class="txt" id="acuTxt" maxlength="500" placeholder="${esc(CAT_ACU.producto[1])}" aria-label="Acuerdo">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" id="acuAdd">Agregar acuerdo</button><span class="hint" id="acuMsg"></span></div></div>`:""}
     <div class="lbl" style="margin-top:6px">Requerimientos del cliente</div>
     ${ok?`<textarea id="reqTxt" maxlength="2000" rows="3" aria-label="Requerimientos del cliente" placeholder="Solicitudes especiales: medidas y marcas que usa, cómo pide, horarios de recepción, documentos que exige…">${esc(rq.requerimientos||"")}</textarea>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" id="reqG">Guardar requerimientos</button><span class="hint" id="reqMsg">${rq.requerimientos_en?"Última edición: "+por(rq.requerimientos_por,rq.requerimientos_en):""}</span></div>`
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" id="reqG">Guardar requerimientos</button><span class="hint" id="reqMsg">${rq.requerimientos_en?`Última edición: ${esc(quien(rq.requerimientos_por))} · ${fecha(String(rq.requerimientos_en).slice(0,10))}`:""}</span></div>`
     :`<div style="white-space:pre-wrap">${rq.requerimientos?esc(rq.requerimientos):'<span class="hint">Sin requerimientos registrados.</span>'}</div>`}`;
   if(!ok)return;
-  $("acuAdd").onclick=async()=>{const t=$("acuTxt").value.trim(),m=$("acuMsg");if(t.length<3){m.textContent="Escribe el acuerdo.";return}
-    $("acuAdd").disabled=true;m.textContent="Guardando…";const{error}=await SB.rpc("agregar_acuerdo",{cliente:id,categoria:$("acuCat").value,texto:t});
+  $("acuCat").onchange=()=>{const v=$("acuCat").value;$("acuCatN").hidden=v!=="otra";$("acuTxt").placeholder=CAT_ACU[v]?CAT_ACU[v][1]:"Describe el acuerdo"};
+  $("acuAdd").onclick=async()=>{const t=$("acuTxt").value.trim(),m=$("acuMsg"),v=$("acuCat").value,cat=v==="otra"?$("acuCatN").value.trim():v;
+    if(cat.length<2){m.textContent="Escribe el nombre de la categoría.";return}if(t.length<3){m.textContent="Escribe el acuerdo.";return}
+    $("acuAdd").disabled=true;m.textContent="Guardando…";const{error}=await SB.rpc("agregar_acuerdo",{cliente:id,categoria:cat,texto:t});
     if(error){$("acuAdd").disabled=false;m.textContent="No se guardó: "+error.message;return}acuBlock(id)};
   el.querySelectorAll("[data-acubaja]").forEach(b=>b.onclick=async()=>{b.disabled=true;const{error}=await SB.rpc("baja_acuerdo",{acuerdo:+b.dataset.acubaja});
     if(error){b.disabled=false;b.textContent="No se pudo";return}acuBlock(id)});
   $("reqG").onclick=async()=>{const m=$("reqMsg");$("reqG").disabled=true;m.textContent="Guardando…";
     const{error}=await SB.rpc("guardar_requerimientos",{cliente:id,texto:$("reqTxt").value});$("reqG").disabled=false;
-    m.textContent=error?"No se guardó: "+error.message:"Guardado."}}
+    if(error){m.textContent="No se guardó: "+error.message;return}m.textContent="Guardado.";if(ACU[id])ACU[id].rq.requerimientos=$("reqTxt").value.trim()}}
+// Aviso antes de una acción importante de la venta: muestra los acuerdos y requerimientos del cliente. Sin acuerdos, no estorba.
+async function confirmarAcu(id,accion){let x=ACU[id];if(!x)try{x=await leerAcu(id)}catch(e){return true}
+  if(!x.A.length&&!x.rq.requerimientos)return true;
+  const d=$("acuDlg");$("acuDlgT").textContent=`Antes de ${accion}: lo que exige ${cli(id).nombre}`;
+  $("acuDlgB").innerHTML=acuHTML(x,false)+(x.rq.requerimientos?`<div><b style="font-size:14px">Requerimientos del cliente</b><div style="white-space:pre-wrap;margin-top:4px">${esc(x.rq.requerimientos)}</div></div>`:"");
+  d.showModal();return new Promise(res=>{d.onclose=()=>res(d.returnValue==="ok")})}
 function credBlock(id){
   const c=cli(id),el=$("fCred"),k=CRED[id],ok=puedeAtender(c),cta=CUENTAS[c.cuenta],abierta=k&&!k.fin;
   const pidio=VISITAS.filter(x=>x.cli===id&&x.pago==="Crédito").sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
@@ -2297,6 +2320,7 @@ function credBlock(id){
   el.innerHTML=h+'<span class="toast" id="credMsg" role="status" hidden></span>';el.hidden=false}
 async function credAccion(a){
   const id=$("ficha").dataset.cli,k=CRED[id],m=t=>{const x=$("credMsg");x.textContent=t;x.style.color="var(--st-esc)";x.hidden=false};
+  if((a==="nuevo"||a==="env")&&!await confirmarAcu(id,a==="nuevo"?"iniciar la solicitud de crédito":"entregar la solicitud a Crédito"))return;
   let r;
   if(a==="consulta"){const b=$("fCred").querySelector('[data-cred="consulta"]');b.disabled=true;
     const{data,error}=await SB.rpc("consultar_credito",{cliente:id,nota:$("consNota").value});
@@ -2447,6 +2471,7 @@ async function regAccion(a){
 let docCola=Promise.resolve();
 async function cotAccion(a){
   const id=$("ficha").dataset.cli,q=COTS.find(x=>x.cli===id&&x.estado==="abierta");
+  if((a==="nueva"||a==="ok-ganar")&&!await confirmarAcu(id,a==="nueva"?"cotizar":"cerrar la venta"))return;
   const err=t=>{const m=$("qMsg");m.textContent=t;m.style.color="var(--st-esc)";m.hidden=false};
   let r=null;
   if(a==="nueva"){const m=+$("qMonto").value,v=n=>($("fCot").querySelector(`input[name=${n}]:checked`)||{}).value,pago=v("qPago"),lin=v("qLin");
@@ -2594,7 +2619,7 @@ function ckBlock(id){const k=CHK[id],el=$("fCk"),er=enRuta();$("fBody").hidden=!
   fc.firstChild.onclick=()=>$("form").scrollIntoView({block:"start",behavior:"smooth"})}
 const crono=ini=>{const s=Math.max(0,Math.floor((Date.now()-new Date(ini))/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,ss=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${ss}`:`${m}:${ss}`};
 setInterval(()=>{const c=document.querySelector("#fCurso:not([hidden]) .crono");if(c&&!$("ficha").hidden)c.textContent=crono(c.dataset.ini)},1000);
-async function checkin(id,pin){const t=$("toast"),b=$("fLlegue");b.disabled=true;t.textContent="Verificando tu ubicación…";t.style.color="var(--muted)";t.hidden=false;
+async function checkin(id,pin){if(!await confirmarAcu(id,"atender al cliente"))return;const t=$("toast"),b=$("fLlegue");b.disabled=true;t.textContent="Verificando tu ubicación…";t.style.color="var(--muted)";t.hidden=false;
   const g=await ubic();
   if(!g){b.disabled=false;t.innerHTML=SIN_GPS;t.style.color="var(--st-esc)";return}
   const{data,error}=await SB.from("checkins").insert({cliente_id:id,latitud:g.lat,longitud:g.lng,precision_m:Math.round(g.acc||0),ubicacion_incorrecta:!!pin}).select("id,cliente_id,correo,inicio,cerrado_en,abandonado,verificacion,distancia_m").single();
