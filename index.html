@@ -2440,7 +2440,7 @@ function cotBlock(id){
     else if(!puedeAtender(c))h+='<div class="hint">La registra quien atiende la cuenta.</div>';
     else h+=`<div class="acts"><button class="btn pri" type="button" data-cot="ganar">Se ganó</button><button class="btn" type="button" data-cot="perder">Se perdió</button>${q.ini||q.linea?"":`<button class="btn" type="button" data-cot="tram-ini">${q.pago==="Contado"?"Cambiar a crédito (pedir documentos)":"Iniciar trámite de crédito"}</button>`}</div>`;
   }else if(c.pideCot&&!puedeAtender(c))h="";
-  else if(c.pideCot){const k=CUENTAS[c.cuenta],lc=c.linea||!!(k&&k.linea_autorizada),pc=lc||(CRED[id]&&!CRED[id].fin)||VISITAS.some(x=>x.cli===id&&(x.pago==="Crédito"||/Crédito/.test(x.com)));
+  else if(c.pideCot){const k=CUENTAS[c.cuenta],lc=c.linea||!!(k&&k.linea_autorizada&&c.tipo!=="Prospecto"),pc=lc||(CRED[id]&&!CRED[id].fin)||VISITAS.some(x=>x.cli===id&&(x.pago==="Crédito"||/Crédito/.test(x.com)));
     h=`<div class="lbl">Pidió cotización</div><div data-tipacu></div><label class="qlab" for="qMonto">Monto cotizado en pesos, con IVA<input class="txt" id="qMonto" type="number" inputmode="numeric" min="1" placeholder="Ej. 85000"></label>
     <div class="qlab">Forma de pago</div><div class="pills"><label><input type="radio" name="qPago" value="Contado"${pc?"":" checked"}>Contado</label><label><input type="radio" name="qPago" value="Crédito"${pc?" checked":""}>Crédito</label></div>
     <div id="qLinea"${pc?"":" hidden"}><div class="qlab">¿Ya tiene línea de crédito autorizada con Tersa?</div><div class="pills"><label><input type="radio" name="qLin" value="si"${lc?" checked":""}>Sí, ya tiene línea${lc&&k?" (de la cuenta "+esc(k.nombre)+")":""}</label><label><input type="radio" name="qLin" value="no">No: hay que pedir documentos</label></div>${(()=>{const s=saldoCred(c);return s?`<div class="hint" style="margin-top:6px">Disponible estimado: <b style="color:var(${s.est<0?"--st-esc":"--st-vis"})">${mxn(s.est)}</b> (Crédito reportó ${mxn(c.ld)} el ${fecha(c.lcorte)}, menos ${mxn(s.surt)} surtido a crédito).</div>`:""})()}
@@ -2459,19 +2459,47 @@ function unirBlock(id){const c=cli(id),el=$("fUnir");
   el.hidden=false;let tm;
   $("uQ").oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const q=$("uQ").value.trim(),r=$("uRes");if(q.length<3){r.innerHTML="";return}
     const{data,error}=await SB.rpc("buscar_cliente_unir",{q});if(error){r.innerHTML=`<span class="hint">No se pudo buscar: ${esc(error.message)}</span>`;return}
-    r.innerHTML=data.length?data.map(x=>`<div class="hi" style="--c:var(--st-vis)"><div class="hi-h"><span><b>${esc(x.empresa)}</b></span><span>${esc(x.tipo)}</span></div>
-      <p>${[x.razon_social&&x.razon_social!==x.empresa?esc(x.razon_social):"",x.codigo_erp,x.id,x.ciudad,"Sucursal "+x.sucursal,x.cuenta?"Cuenta "+esc(x.cuenta):""].filter(Boolean).join(" · ")}</p>
-      <div class="acts"><button class="btn" type="button" data-unir="misma" data-cli="${x.id}">Es el mismo lugar: unir fichas</button><button class="btn" type="button" data-unir="sede" data-cli="${x.id}">Es otra sede de este cliente</button></div></div>`).join(""):'<span class="hint">No encontré clientes con ese nombre o código.</span>'},350)}}
-async function unirAccion(b){const id=$("ficha").dataset.cli,p=cli(id),modo=b.dataset.unir,dest=b.dataset.cli,m=$("uMsg");
-  const t=modo==="misma"?`Todo lo de «${p.nombre}» (visitas, cotizaciones, condiciones, ubicación…) pasa a la ficha del cliente y esta ficha de prospecto desaparece. ¿Continuar?`
-    :`«${p.nombre}» queda como otra sede del cliente, con su propia ubicación y sucursal, en la misma cuenta multisede. ¿Continuar?`;
-  if(!confirm(t))return;
+    r.innerHTML=data.length?data.map(x=>unirOpc(c,x)).join(""):'<span class="hint">No encontré clientes con ese nombre o código.</span>'},350)}}
+// Sugerencia: mismo lugar si están a menos de 300 m, o si el cliente no tiene ubicación y es la misma ciudad
+function unirOpc(p,x){const km=p.lat!=null&&x.latitud!=null?dist(p,{lat:x.latitud,lng:x.longitud}):null,
+    misma=km!=null?km<0.3:sinAcento(p.ciudad)===sinAcento(x.ciudad),
+    por=km!=null?(misma?`están a ${Math.round(km*1000)} m`:`están a ${fk(km)} km`):`${esc(p.nombre)} está en ${esc(p.ciudad||"?")} y el cliente en ${esc(x.ciudad||"?")}`,
+    sedes=x.sedes>1?` Ya tiene ${x.sedes} sedes en la cuenta «${esc(x.cuenta)}».`:"";
+  const op=(m,t,d,sug)=>`<button class="btn${sug?" pri":""}" type="button" data-unir="${m}" data-cli="${x.id}" style="display:grid;gap:4px;text-align:left;white-space:normal;padding:12px 14px">
+    <b>${sug?"✓ Sugerido · ":""}${t}</b><span style="font-weight:400;font-size:13px;opacity:.85">${d}</span></button>`;
+  return `<div class="hi" style="--c:var(--st-vis)" data-rs="${esc(x.razon_social||x.empresa)}"><div class="hi-h"><span><b>${esc(x.empresa)}</b></span><span>${esc(x.tipo)}</span></div>
+    <p>${[x.razon_social&&x.razon_social!==x.empresa?esc(x.razon_social):"",x.codigo_erp,x.id,x.ciudad,"Sucursal "+esc(x.sucursal)].filter(Boolean).join(" · ")}.${sedes}</p>
+    <p style="margin-top:8px"><b>¿Este prospecto es el mismo domicilio de ese cliente o es otra de sus sedes?</b> (${por})</p>
+    <div style="display:grid;gap:8px;margin-top:8px">
+      ${op("sede","Es otra sede de este cliente","Misma empresa o marca en otra ciudad o domicilio. Se queda con su ubicación y su gerente, y entra al grupo (cuenta multisede) del cliente.",!misma)}
+      ${op("misma","Es el mismo domicilio: unir en una sola ficha","El cliente de SAP es exactamente este lugar. Todo pasa a la ficha del cliente y este prospecto desaparece.",misma)}
+    </div></div>`}
+// otras fichas de prospecto con el mismo nombre (ej. «Alamo Rent A Car» en varias ciudades) que este usuario atiende
+const mismoNombre=p=>Object.values(IX).filter(x=>x.id!==p.id&&x.tipo==="Prospecto"&&sinAcento(x.nombre).replace(/[^a-z0-9]/g,"")===sinAcento(p.nombre).replace(/[^a-z0-9]/g,"")&&puedeAtender(x));
+async function unirAccion(b){const id=$("ficha").dataset.cli,p=cli(id),modo=b.dataset.unir,dest=b.dataset.cli,m=$("uMsg"),card=b.closest(".hi");
+  if(modo==="sede"){const otros=mismoNombre(p),rs=card.dataset.rs||"la del cliente";card.querySelector(".uSede")?.remove();
+    card.insertAdjacentHTML("beforeend",`<div class="uSede" style="display:grid;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+      <div class="qlab">¿Factura con la misma razón social (${esc(rs)})?</div>
+      <div class="pills"><label><input type="radio" name="uRaz" value="si">Sí → queda como cliente</label><label><input type="radio" name="uRaz" value="no" checked>No sé → prospecto del grupo</label></div>
+      ${otros.length?`<div class="qlab">📍 También agregar estas ubicaciones (toca para quitar)</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">${otros.map((x,k)=>`<button type="button" class="uOtro" aria-pressed="true" data-pid="${x.id}"${k>=8?" hidden":""} style="border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;background:var(--soft);color:var(--ink);cursor:pointer">✓ ${esc(x.suc.n)}${otros.filter(y=>y.suc.n===x.suc.n).length>1?" · "+esc(x.id.slice(-4)):""}</button>`).join("")}${otros.length>8?`<button type="button" class="lnk" data-mas style="font-size:13px;border:0;background:none;cursor:pointer">+${otros.length-8} más</button>`:""}</div>`:""}
+      <button class="btn pri" type="button" data-unir="sede-ok" data-cli="${dest}">Agregar al grupo de este cliente</button></div>`);
+    const u=card.querySelector(".uSede");
+    u.querySelectorAll(".uOtro").forEach(o=>o.onclick=()=>{const on=o.getAttribute("aria-pressed")!=="true";o.setAttribute("aria-pressed",on);o.textContent=(on?"✓ ":"✕ ")+o.textContent.slice(2);o.style.opacity=on?1:.5});
+    const mas=u.querySelector("[data-mas]");if(mas)mas.onclick=()=>{u.querySelectorAll(".uOtro[hidden]").forEach(o=>o.hidden=false);mas.remove()};
+    u.scrollIntoView({block:"nearest",behavior:"smooth"});return}
+  const raz=modo==="sede-ok"?(card.querySelector('input[name=uRaz]:checked')||{}).value==="si":true,
+        ids=modo==="sede-ok"?[id,...[...card.querySelectorAll('.uOtro[aria-pressed="true"]')].map(x=>x.dataset.pid)]:[id];
+  if(modo==="misma"&&!confirm(`Todo lo de «${p.nombre}» (visitas, cotizaciones, condiciones, ubicación…) pasa a la ficha del cliente y esta ficha de prospecto desaparece. ¿Continuar?`))return;
   $("fUnir").querySelectorAll("button,input").forEach(x=>x.disabled=true);
-  const{data,error}=await SB.rpc("unir_prospecto",{prospecto:id,cliente:dest,modo});
-  if(error){$("fUnir").querySelectorAll("button,input").forEach(x=>x.disabled=false);m.textContent="No se unió: "+error.message;m.style.color="var(--st-esc)";m.hidden=false;return}
+  let res=null,mal=[];
+  for(const pid of ids){const{data,error}=await SB.rpc("unir_prospecto",{prospecto:pid,cliente:dest,modo:modo==="misma"?"misma":"sede",misma_razon:raz});
+    if(error)mal.push((cli(pid)||{}).ciudad+": "+error.message);else if(pid===id)res=data}
+  if(res===null){$("fUnir").querySelectorAll("button,input").forEach(x=>x.disabled=false);m.textContent="No se unió: "+mal.join(" · ");m.style.color="var(--st-esc)";m.hidden=false;return}
   await recargar();
-  if(cli(data)){abrir(data)}else cerrar();
-  snack(modo==="misma"?"✓ Fichas unidas: ahora es un solo cliente.":"✓ Listo: quedó como sede del cliente, en la misma cuenta.")}
+  if(cli(res))abrir(res);else cerrar();
+  const n=ids.length-mal.length;
+  snack(modo==="misma"?"✓ Fichas unidas: ahora es un solo cliente.":`✓ ${n===1?"Quedó":n+" ubicaciones quedaron"} en el grupo del cliente${raz?" como sede":" (razón social por confirmar)"}.${mal.length?" No se pudieron: "+mal.join(" · "):""}`)}
 /* ---------- acciones de regional sobre clientes escalados ---------- */
 const esRegional=()=>YO&&["regional","admin","telemarketing"].includes(YO.rol);
 function regBlock(id){
