@@ -267,11 +267,12 @@ button,a,[role=button]{touch-action:manipulation;-webkit-tap-highlight-color:tra
 .zona{margin-top:auto;display:grid;gap:10px;position:relative}
 .zona-card{background:var(--rail-2);border-radius:10px;padding:12px;display:grid;gap:6px}
 .zona-card small{color:var(--rail-mut);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
-.me{display:flex;gap:10px;align-items:center}
+.me{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .avatar{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;border:1px solid rgba(242,183,5,.35)}
-.me div{min-width:0;flex:1}
+.me div{min-width:0;flex:1}.me>div:not(.avatar){flex:1 1 calc(100% - 64px)}.me .avatar{flex:none}
 .me b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .me span{font-size:12px;color:var(--rail-mut)}
+.novTxt{display:none}
 .ghost{background:transparent;border:1px solid var(--rail-2);border-radius:8px;padding:6px 10px;color:var(--rail-mut);cursor:pointer;font-size:12px}
 .ghost:hover{color:var(--rail-fg);border-color:var(--rail-mut)}
 
@@ -575,7 +576,7 @@ body:has(#login:not([hidden])){background:#0a0f18}
   .nav svg{display:block;width:21px;height:21px}
   body{--tabs:calc(62px + env(safe-area-inset-bottom,0px))}
   .main{padding-bottom:calc(24px + var(--tabs))}
-  .zona{margin:0}.zona-card{display:none}.me div{display:none}
+  .zona{margin:0}.zona-card{display:none}.me div{display:none}.me{flex-wrap:nowrap}.me .novTxt{display:inline;color:inherit;font-size:inherit}
   .main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));gap:14px}
   .login{grid-template-columns:1fr}.lg-art{padding:32px 20px;min-height:auto}
 }
@@ -650,7 +651,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
     <nav class="nav" id="nav" aria-label="Secciones"></nav>
     <div class="zona">
       <div class="zona-card" id="zonaCard"></div>
-      <div class="me"><div class="avatar" id="avatar">RT</div><div><b id="quien">Regional Tijuana</b><span id="rolTxt">Regional</span></div><button class="ghost" id="novBtn" type="button" aria-haspopup="dialog" style="position:relative">✨ Novedades<i id="novDot" aria-hidden="true" hidden style="position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--st-esc)"></i></button><button class="ghost" id="salir" type="button">Salir</button></div>
+      <div class="me"><div class="avatar" id="avatar">RT</div><div><b id="quien">Regional Tijuana</b><span id="rolTxt">Regional</span></div><button class="ghost" id="novBtn" type="button" aria-haspopup="dialog" aria-label="Novedades" title="Novedades" style="position:relative">✨<span class="novTxt"> Novedades</span><i id="novDot" aria-hidden="true" hidden style="position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--st-esc)"></i></button><button class="ghost" id="salir" type="button">Salir</button></div>
     </div>
   </aside>
 
@@ -1109,6 +1110,8 @@ async function cargar(){ULT_CARGA=Date.now();for(const k in HIST)delete HIST[k];
   const FOL={};for(const q of q0)if(IX0[q.cliente_id])(FOL[q.cliente_id]=FOL[q.cliente_id]||[]).push(q.folio);
   // los nombres de las demás sedes de su cuenta también lo encuentran (buscar «Alamo» trae a CLICK MOBILITY si son del mismo grupo)
   const SEDN={};for(const c of CL)if(c.cuenta)(SEDN[c.cuenta]=SEDN[c.cuenta]||new Set()).add(c.nombre);
+  // otros nombres comerciales de su grupo (ej. CLICK MOBILITY → «Alamo Rent A Car»), para mostrarlos en el buscador
+  for(const c of CL)c.alias=c.cuenta?[...new Map([...SEDN[c.cuenta]].filter(n=>normB(n)!==normB(c.nombre)).map(n=>[normB(n),n])).values()]:[];
   for(const c of CL)c.hay=normB([c.nombre,c.rs,c.erp,c.id,c.ciudad,c.giro,c.obs,c.suc.n,c.suc.g,(CUENTAS[c.cuenta]||{}).nombre,...(c.cuenta?SEDN[c.cuenta]:[]),...(FOL[c.id]||[])].filter(Boolean).join(" "));
   // sucursal que ATIENDE: la responsable si la cuenta es centralizada
   for(const c of CL){const k=CUENTAS[c.cuenta];c.at=k&&k.modo==="centralizada"&&k.sucursal_resp?k.sucursal_resp:c.suc.id}
@@ -1783,7 +1786,7 @@ $("ayuda").onclick=tour;
 /* ---------- novedades: historial de versiones y qué incluye la app ----------
    Al publicar una versión nueva, agrega una entrada AL PRINCIPIO de VERSIONES: es lo único que hay que tocar. */
 const VERSIONES=[
- {f:"9 dic",t:"Unir prospectos con clientes de SAP",p:["«¿Este prospecto ya es cliente?»: une el prospecto con la ficha del cliente (mismo domicilio) o agrégalo como otra sede de su grupo, incluso varias ubicaciones a la vez.","El buscador encuentra por razón social aunque lleve signos («S.A. de C.V.») y por el nombre del grupo multisede.","Al reasignar un cliente sale «Transferencia realizada con éxito»."]},
+ {f:"9 dic",t:"Unir prospectos con clientes de SAP",p:["«¿Este prospecto ya es cliente?»: une el prospecto con la ficha del cliente (mismo domicilio) o agrégalo como otra sede de su grupo, incluso varias ubicaciones a la vez.","El buscador encuentra por razón social aunque lleve signos («S.A. de C.V.») y por el grupo multisede, y muestra sus otros nombres comerciales («También como: Alamo Rent A Car»).","Botón ✨ Novedades con lo que cambió en cada versión y lo que incluye la app.","Al reasignar un cliente sale «Transferencia realizada con éxito»."]},
  {f:"4 dic",t:"Piloto y condiciones del cliente",p:["Piloto en la zona de Juan Manuel Quevedo: 4 visitas por semana (2 activos, 1 inactivo y 1 prospecto; si no hay inactivos, un activo más).","Condiciones especiales del cliente (producto, facturación, servicio y otras) y sus requerimientos: se preguntan al registrar la visita y salen como tip «Para atender a…».","Clientes de SAP sin ubicación: se guarda con el primer check-in."]},
  {f:"2 dic",t:"Saldo de crédito y app de Android",p:["Crédito y Cobranza contesta con botones desde su correo: línea, disponible y plazo.","En la ficha se ve lo surtido a crédito y el disponible estimado.","App de Android para descargar y avisos al celular (en iPhone, desde la pantalla de inicio). Avisos para directivos."]},
  {f:"30 nov",t:"En ruta",p:["«Voy en camino»: tu regional recibe aviso cuando sales y cuando llegas.","«Cómo llegar» abre la navegación del celular y la visita lleva cronómetro.","La app carga más rápido."]},
@@ -2631,6 +2634,7 @@ function buscar(){
   const pr=c=>(t.every(w=>normB(c.nombre+" "+(c.rs||"")).includes(w))?0:2)+(c.tipo==="Prospecto"?1:0);
   hits.sort((a,b)=>pr(a)-pr(b)||a.nombre.localeCompare(b.nombre));
   box.innerHTML=hits.length?hits.slice(0,12).map(c=>`<button type="button" data-id="${c.id}"><b>${esc(c.nombre)}</b>
+      ${c.alias.length?`<span class="sub">🏷️ También como: ${c.alias.slice(0,2).map(esc).join(", ")}${c.alias.length>2?` y ${c.alias.length-2} más`:""}</span>`:""}
       <span class="sub">${[c.rs&&normB(c.rs)!==normB(c.nombre)?c.rs:"",c.id,c.erp,c.ciudad,`${c.suc.n} · ${c.suc.g}`].filter(Boolean).map(esc).join(" · ")}</span>
       <span>${chip(c.st)} ${tipoTag(c)}${c.cuenta?` <span class="chip" style="--c:var(--st-seg)">Cuenta ${esc((CUENTAS[c.cuenta]||{}).nombre||"")}</span>`:""}</span></button>`).join("")
     +(hits.length>12?`<div class="hint" style="padding:6px 10px">${hits.length-12} más · escribe algo más preciso</div>`:"")
