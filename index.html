@@ -650,7 +650,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
     <nav class="nav" id="nav" aria-label="Secciones"></nav>
     <div class="zona">
       <div class="zona-card" id="zonaCard"></div>
-      <div class="me"><div class="avatar" id="avatar">RT</div><div><b id="quien">Regional Tijuana</b><span id="rolTxt">Regional</span></div><button class="ghost" id="salir" type="button">Salir</button></div>
+      <div class="me"><div class="avatar" id="avatar">RT</div><div><b id="quien">Regional Tijuana</b><span id="rolTxt">Regional</span></div><button class="ghost" id="novBtn" type="button" aria-haspopup="dialog" style="position:relative">✨ Novedades<i id="novDot" aria-hidden="true" hidden style="position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--st-esc)"></i></button><button class="ghost" id="salir" type="button">Salir</button></div>
     </div>
   </aside>
 
@@ -901,6 +901,11 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
   <div class="chat-b" id="chatB" aria-live="polite"></div>
   <form class="chat-f" id="chatF"><textarea id="chatQ" rows="1" maxlength="1000" placeholder="Escribe tu pregunta…" aria-label="Tu pregunta"></textarea><button type="submit" class="btn pri" id="chatEnv" aria-label="Enviar">Enviar</button></form>
 </dialog>
+<dialog class="notif" id="novDlg" aria-labelledby="novT">
+  <div class="notif-h"><h2 id="novT">Novedades de Ruta Flotillas</h2><button type="button" class="ghost-x" id="novX" aria-label="Cerrar novedades">✕</button></div>
+  <div style="display:flex;gap:6px;padding:10px 18px 0" role="tablist"><button type="button" class="btn" role="tab" id="novT1" aria-selected="true">Qué cambió</button><button type="button" class="btn" role="tab" id="novT2" aria-selected="false">Qué incluye la app</button></div>
+  <div class="notif-b" id="novB"></div>
+</dialog>
 <dialog class="notif" id="notif" aria-labelledby="notifT">
   <div class="notif-h"><h2 id="notifT">Avisos</h2><button type="button" class="ghost-x" id="notifX" aria-label="Cerrar avisos">✕</button></div>
   <div class="notif-b" id="notifB"></div>
@@ -984,7 +989,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       <button class="btn pri" type="submit" style="padding:12px">Entrar</button>
       <span class="toast" id="lErr" role="alert" style="color:var(--st-esc)" hidden></span>
       <span class="hint" style="font-size:12px">¿No tienes acceso? Pídeselo a tu regional: las cuentas solo se crean por invitación.</span>
-      <span class="hint" style="font-size:11px">Versión 9 dic · unir prospecto con cliente</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
+      <button type="button" class="hint" id="verLbl" style="font-size:11px;border:0;background:none;padding:0;text-decoration:underline;cursor:pointer;justify-self:start;color:var(--muted)"></button><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
       <button type="button" class="btn" id="olvide" style="border:0;background:none;color:var(--muted);text-decoration:underline;padding:0;justify-self:start">Olvidé mi contraseña</button>
     </form>
     <form class="lg-card" id="passForm" hidden>
@@ -1049,6 +1054,9 @@ const ordKm=(a,b)=>(a.km??999)-(b.km??999);
 
 let COMS=[],AVS=[],SUC=[],CL=[],VISITAS=[],COTS=[],YO=null,IX={},NOMS={},CUENTAS={},CKS=[],CHK={},CRED={},CREDS=[];
 const sinAcento=t=>(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+// búsqueda: sin acentos ni signos («S.A. de C.V.» = «sa de cv»); palabras de relleno y de razón social no cuentan
+const normB=t=>" "+sinAcento(t).replace(/[^a-z0-9]+/g," ").trim()+" ",RELLENO=new Set("de del la las el los y e en sa cv s a c v rl srl sapi sab sc ac cia".split(" "));
+const palabrasB=t=>normB(t).trim().split(" ").filter(w=>w&&!RELLENO.has(w));
 const quien=e=>NOMS[(e||"").toLowerCase()]||nombreDe(e);
 const cli=id=>IX[id];
 async function todo(tabla,cols,filtro=q=>q){ // la API entrega máximo 1000 filas por llamada: se piden de 4 en 4 páginas a la vez
@@ -1099,7 +1107,9 @@ async function cargar(){ULT_CARGA=Date.now();for(const k in HIST)delete HIST[k];
     suc:SI[x.id_sucursal],km:x.km_sucursal==null?null:+x.km_sucursal,st:STMAP[x.estatus]||"disp",arr:x.estatus==="asignado"&&x.semanas_arrastre>0?1:0,intentos:x.intentos||0,horario:x.horario_sugerido,motivo:x.motivo_escalado,tipo:x.tipo,revisar:!!x.revisar_ubicacion,erp:x.codigo_erp,rs:x.razon_social,ult:x.ultima_compra,cob:x.areas_cobertura||[],cuenta:x.cuenta_id,alta:x.creado_en?String(x.creado_en).slice(0,10):null,obs:x.observaciones||"",obsPor:x.observaciones_por,obsEn:x.observaciones_en,linea:!!x.linea_autorizada,lineaDesde:x.linea_desde,lm:x.linea_monto==null?null:+x.linea_monto,ld:x.linea_disponible==null?null:+x.linea_disponible,ldias:x.linea_dias,lcorte:x.linea_corte?new Date(x.linea_corte).toLocaleDateString("en-CA"):null,upd:x.actualizado_en,condEn:x.condiciones_en}));
   // texto de búsqueda de cada cliente (sin acentos ni mayúsculas)
   const FOL={};for(const q of q0)if(IX0[q.cliente_id])(FOL[q.cliente_id]=FOL[q.cliente_id]||[]).push(q.folio);
-  for(const c of CL)c.hay=sinAcento([c.nombre,c.rs,c.erp,c.id,c.ciudad,c.giro,c.obs,c.suc.n,c.suc.g,(CUENTAS[c.cuenta]||{}).nombre,...(FOL[c.id]||[])].filter(Boolean).join(" "));
+  // los nombres de las demás sedes de su cuenta también lo encuentran (buscar «Alamo» trae a CLICK MOBILITY si son del mismo grupo)
+  const SEDN={};for(const c of CL)if(c.cuenta)(SEDN[c.cuenta]=SEDN[c.cuenta]||new Set()).add(c.nombre);
+  for(const c of CL)c.hay=normB([c.nombre,c.rs,c.erp,c.id,c.ciudad,c.giro,c.obs,c.suc.n,c.suc.g,(CUENTAS[c.cuenta]||{}).nombre,...(c.cuenta?SEDN[c.cuenta]:[]),...(FOL[c.id]||[])].filter(Boolean).join(" "));
   // sucursal que ATIENDE: la responsable si la cuenta es centralizada
   for(const c of CL){const k=CUENTAS[c.cuenta];c.at=k&&k.modo==="centralizada"&&k.sucursal_resp?k.sucursal_resp:c.suc.id}
   IX=Object.fromEntries(CL.map(x=>[x.id,x]));
@@ -1770,6 +1780,40 @@ $("tourSig").onclick=()=>{TI===TP.length-1?cerrarTour():(TI++,pasoTour())};
 $("tourAtras").onclick=()=>{if(TI){TI--;pasoTour()}};
 $("tourSaltar").onclick=cerrarTour;
 $("ayuda").onclick=tour;
+/* ---------- novedades: historial de versiones y qué incluye la app ----------
+   Al publicar una versión nueva, agrega una entrada AL PRINCIPIO de VERSIONES: es lo único que hay que tocar. */
+const VERSIONES=[
+ {f:"9 dic",t:"Unir prospectos con clientes de SAP",p:["«¿Este prospecto ya es cliente?»: une el prospecto con la ficha del cliente (mismo domicilio) o agrégalo como otra sede de su grupo, incluso varias ubicaciones a la vez.","El buscador encuentra por razón social aunque lleve signos («S.A. de C.V.») y por el nombre del grupo multisede.","Al reasignar un cliente sale «Transferencia realizada con éxito»."]},
+ {f:"4 dic",t:"Piloto y condiciones del cliente",p:["Piloto en la zona de Juan Manuel Quevedo: 4 visitas por semana (2 activos, 1 inactivo y 1 prospecto; si no hay inactivos, un activo más).","Condiciones especiales del cliente (producto, facturación, servicio y otras) y sus requerimientos: se preguntan al registrar la visita y salen como tip «Para atender a…».","Clientes de SAP sin ubicación: se guarda con el primer check-in."]},
+ {f:"2 dic",t:"Saldo de crédito y app de Android",p:["Crédito y Cobranza contesta con botones desde su correo: línea, disponible y plazo.","En la ficha se ve lo surtido a crédito y el disponible estimado.","App de Android para descargar y avisos al celular (en iPhone, desde la pantalla de inicio). Avisos para directivos."]},
+ {f:"30 nov",t:"En ruta",p:["«Voy en camino»: tu regional recibe aviso cuando sales y cuando llegas.","«Cómo llegar» abre la navegación del celular y la visita lleva cronómetro.","La app carga más rápido."]},
+ {f:"24–25 nov",t:"Consulta a Crédito y velocidad",p:["Pregúntale a Crédito si el cliente ya tiene línea, desde su ficha.","Funciona rápido aunque haya muchos usuarios a la vez."]},
+ {f:"23 nov",t:"Lista semanal, comentarios y correos",p:["Lista de la semana con cupos claros de inactivos y prospectos; los clientes activos se visitan aparte.","Comentarios de directivos y regionales en la ficha del cliente.","Correos nuevos: a Crédito y Cobranza, resumen de zona para regionales, gerentes lunes y sábado y resumen ejecutivo para dirección."]},
+ {f:"19–20 nov",t:"Tersa Boy, avisos y usuarios",p:["Tersa Boy: asistente con IA que contesta sobre tu información.","Campanita de avisos y recorrido de ayuda (botón ?).","Tema claro u oscuro, sección de usuarios, aprobación de ubicaciones y tiempos de visita en las fichas."]},
+ {f:"5–18 nov",t:"Nuevo acceso",p:["Entrada con correo y contraseña de la empresa.","Mejoras de accesibilidad (lectores de pantalla y teclado)."]},
+ {f:"27 oct",t:"Ficha del cliente",p:["Ficha con resumen comercial: cotizado, vendido, tasa de cierre, visitas e historial por año.","Solicitud de crédito por cliente y observaciones del cliente."]},
+ {f:"23 oct",t:"Alta de clientes, crédito y check-out",p:["Botón + para dar de alta clientes y prospectos.","Trámite de crédito en cotizaciones, con vigencia y fecha de cierre.","Buscador, cuentas multisede y visita en dos pasos: check-in al llegar y check-out al terminar."]},
+ {f:"22 oct",t:"Primera versión",p:["Lista semanal de visitas por sucursal y check-in con candado de distancia (300 m).","Registro de visitas y cotizaciones; factura obligatoria en ventas ganadas.","Seguimiento de clientes activos, correos automáticos y escalado al regional."]}];
+const FUNCIONES=[
+ ["🗺️","Ruta y visitas","Lista de la semana (meta de 4), «Voy en camino», cómo llegar, check-in a menos de 300 m, check-out con duración, registro de la visita y reintentos."],
+ ["🏢","Clientes","Ficha con resumen comercial, buscador (nombre, razón social, código SAP o grupo), alta de clientes y prospectos, cuentas multisede, unir prospecto con cliente."],
+ ["💡","Trato al cliente","Condiciones especiales (producto, facturación, servicio), requerimientos, observaciones y comentarios: todo queda en la ficha aunque cambie el gerente."],
+ ["🧾","Ventas","Cotizaciones con fecha de cierre y vigencia, forma de pago y venta ganada con su factura."],
+ ["💳","Crédito","Consulta a Crédito, solicitud con documentos, respuesta de Crédito desde su correo con montos y saldo estimado."],
+ ["📊","Seguimiento","Tableros para gerente, regional y dirección; focos y alertas; reasignar o devolver clientes; aprobar ubicaciones; usuarios."],
+ ["🔔","Avisos","Campanita, correos automáticos (gerentes, regionales, Crédito y dirección) y notificaciones al celular."],
+ ["🤖","Ayuda","Tersa Boy (asistente con IA), recorrido de ayuda, tema claro u oscuro y app de Android."]];
+const VER=VERSIONES[0].f+" · "+VERSIONES[0].t;
+$("verLbl").textContent="Versión "+VER+" · ver novedades";
+const novVisto=()=>{try{return localStorage.getItem("rf.nov")}catch(e){return null}};
+$("novDot").hidden=novVisto()===VER;
+function novPinta(t){$("novT1").setAttribute("aria-selected",t===1);$("novT2").setAttribute("aria-selected",t===2);
+  [$("novT1"),$("novT2")].forEach((b,i)=>b.classList.toggle("pri",i+1===t));
+  const item=v=>`<div class="nt"><div><b>${esc(v.t)}</b> <span class="hint">· ${esc(v.f)}</span></div><ul style="margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px">${v.p.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  $("novB").innerHTML=t===1?VERSIONES.slice(0,3).map(item).join("")+`<details style="padding:12px 0"><summary class="lnk" style="cursor:pointer">Ver todo el historial (${VERSIONES.length-3} versiones anteriores)</summary>${VERSIONES.slice(3).map(item).join("")}</details>`
+    :FUNCIONES.map(([i,t,d])=>`<div class="nt"><div class="nt-h" style="grid-template-columns:36px minmax(0,1fr)"><span class="nt-ic" style="--c:var(--st-vis)" aria-hidden="true">${i}</span><div><b>${t}</b><span>${esc(d)}</span></div></div></div>`).join("")}
+function novAbre(){novPinta(1);$("novDlg").showModal();$("novDot").hidden=true;try{localStorage.setItem("rf.nov",VER)}catch(e){}}
+$("novBtn").onclick=novAbre;$("verLbl").onclick=novAbre;$("novX").onclick=()=>$("novDlg").close();$("novT1").onclick=()=>novPinta(1);$("novT2").onclick=()=>novPinta(2);
 addEventListener("keydown",e=>{if($("tour").hidden)return;if(e.key==="Escape")cerrarTour();else if(e.key==="ArrowRight")$("tourSig").click();else if(e.key==="ArrowLeft")$("tourAtras").click()});
 addEventListener("resize",()=>{if(!$("tour").hidden)pasoTour()});
 /* ---------- asistente con IA: la función «asistente» de Supabase consulta con la sesión del usuario (sus permisos) ---------- */
@@ -2580,12 +2624,14 @@ document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.tar
 const hacerEnfocables=()=>document.querySelectorAll("tr[data-id],.ev[data-id],.qrow[data-id],circle[data-id]").forEach(e=>{e.tabIndex=0;if(e.tagName==="DIV")e.setAttribute("role","button")});
 /* ---------- buscador global ---------- */
 function buscar(){
-  const raw=$("gq").value.trim(),t=sinAcento(raw).split(/\s+/).filter(Boolean),box=$("gres");
+  const raw=$("gq").value.trim(),t=palabrasB(raw),box=$("gres");
   if(!t.length||raw.length<2){box.hidden=true;return}
   const hits=CL.filter(c=>t.every(w=>c.hay.includes(w)));
-  const n0=sinAcento(raw);hits.sort((a,b)=>(sinAcento(b.nombre).startsWith(n0)-sinAcento(a.nombre).startsWith(n0))||a.nombre.localeCompare(b.nombre));
+  // primero los que coinciden por nombre o razón social, luego clientes antes que prospectos
+  const pr=c=>(t.every(w=>normB(c.nombre+" "+(c.rs||"")).includes(w))?0:2)+(c.tipo==="Prospecto"?1:0);
+  hits.sort((a,b)=>pr(a)-pr(b)||a.nombre.localeCompare(b.nombre));
   box.innerHTML=hits.length?hits.slice(0,12).map(c=>`<button type="button" data-id="${c.id}"><b>${esc(c.nombre)}</b>
-      <span class="sub">${[c.id,c.erp,c.ciudad,`${c.suc.n} · ${c.suc.g}`].filter(Boolean).map(esc).join(" · ")}</span>
+      <span class="sub">${[c.rs&&normB(c.rs)!==normB(c.nombre)?c.rs:"",c.id,c.erp,c.ciudad,`${c.suc.n} · ${c.suc.g}`].filter(Boolean).map(esc).join(" · ")}</span>
       <span>${chip(c.st)} ${tipoTag(c)}${c.cuenta?` <span class="chip" style="--c:var(--st-seg)">Cuenta ${esc((CUENTAS[c.cuenta]||{}).nombre||"")}</span>`:""}</span></button>`).join("")
     +(hits.length>12?`<div class="hint" style="padding:6px 10px">${hits.length-12} más · escribe algo más preciso</div>`:"")
     :`<div class="hint" style="padding:10px">Sin resultados para «${esc(raw)}» en los clientes que puedes ver.</div>`;
