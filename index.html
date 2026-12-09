@@ -837,6 +837,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
 </div>
 
 <div class="encurso" id="enCurso" role="status" aria-live="polite" hidden></div>
+<div id="snack" role="status" aria-live="polite" hidden style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:200;max-width:min(92vw,520px);padding:14px 18px;border-radius:14px;background:var(--st-vis);color:#fff;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.35)"></div>
 <button class="fab" id="fab" type="button" hidden aria-label="Agregar cliente o prospecto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button>
 <span class="fab-tip" aria-hidden="true">Agregar cliente o prospecto</span>
 <div class="scrim" id="scrim" hidden></div>
@@ -929,6 +930,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
     <div id="fRes" style="display:grid;gap:14px"></div>
     <div class="cotbox" id="fReg" hidden></div>
     <div class="cotbox" id="fCta" hidden></div>
+    <div class="cotbox" id="fUnir" hidden></div>
     <div class="cotbox" id="fComs" hidden></div>
     <div class="cotbox" id="fCred" hidden></div>
     <div class="cotbox" id="fCot" hidden></div>
@@ -982,7 +984,7 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--glow1),transparen
       <button class="btn pri" type="submit" style="padding:12px">Entrar</button>
       <span class="toast" id="lErr" role="alert" style="color:var(--st-esc)" hidden></span>
       <span class="hint" style="font-size:12px">¿No tienes acceso? Pídeselo a tu regional: las cuentas solo se crean por invitación.</span>
-      <span class="hint" style="font-size:11px">Versión 4 dic · condiciones del cliente</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
+      <span class="hint" style="font-size:11px">Versión 9 dic · unir prospecto con cliente</span><span class="hint" id="esApp" style="font-size:11px" hidden> · app Android ✓</span>
       <button type="button" class="btn" id="olvide" style="border:0;background:none;color:var(--muted);text-decoration:underline;padding:0;justify-self:start">Olvidé mi contraseña</button>
     </form>
     <form class="lg-card" id="passForm" hidden>
@@ -2157,8 +2159,9 @@ function abrir(id){const c=cli(id);if(!c)return;
   $("fChip").innerHTML=chip(c.st);$("fNombre").textContent=c.nombre;$("fTipo").innerHTML=tipoTag(c)+(c.tipo===ACT?`<div class="hint" style="margin-top:6px">${(m=>m.d==null?"Sin visita registrada.":`Última visita atendida: ${fecha(m.u)} (hace ${m.d} días) por ${esc(quien(VISITAS.filter(x=>x.cli===c.id&&x.fecha===m.u&&atendida(x)).pop().correo))}.`)(mesDe(c))} Entra en los 2 clientes activos por semana, los más atrasados primero.</div>`:"");
   $("fFacts").innerHTML=`<span><b class="num">${c.flota??"—"}</b>unidades</span><span><b class="num">${fk(c.km)}</b>km de ${c.suc.n}</span><span><b>${c.giro}</b>giro</span>`;
   $("fActs").innerHTML=`<button class="btn" type="button" data-ruta="${c.id}">Cómo llegar</button>`;
-  $("form").reset();actualizarForm();$("toast").hidden=true;$("ficha").dataset.cli=id;ckBlock(id);resBlock(id);historial(id);cotModo=null;comBlock(id);credBlock(id);cotBlock(id);regBlock(id);ctaBlock(id);acuBlock(id);
+  $("form").reset();actualizarForm();$("toast").hidden=true;$("ficha").dataset.cli=id;ckBlock(id);resBlock(id);historial(id);cotModo=null;comBlock(id);credBlock(id);cotBlock(id);regBlock(id);ctaBlock(id);unirBlock(id);acuBlock(id);
   $("ficha").hidden=$("scrim").hidden=false;$("cerrar").focus()}
+let snackT;function snack(t){const e=$("snack");e.textContent=t;e.hidden=false;clearTimeout(snackT);snackT=setTimeout(()=>e.hidden=true,5000)}
 function cerrar(){$("ficha").hidden=$("scrim").hidden=true}
 // resumen del cliente: lo cotizado y vendido en la plataforma, visitas, datos y dónde opera
 // barras de lo vendido por año (fecha de la venta), desde el alta del cliente, con monto y tendencia lineal
@@ -2446,6 +2449,29 @@ function cotBlock(id){
   if(cer.length)h+=`<div class="lbl">Cotizaciones cerradas</div>`+cer.map(x=>`<div class="hi" style="--c:var(${x.estado==="ganada"?"--st-vis":"--st-esc"})"><div class="hi-h"><span>${x.id} · ${fecha(x.cierre)}</span><span>${x.estado==="ganada"?"Ganada":"Perdida"}</span></div><p>${x.estado==="ganada"?`Cotizado ${mxn(x.monto)} · cerrado ${mxn(x.ganado)}${x.factura?" · factura "+esc(x.factura):""}`:`${mxn(x.monto)} · ${x.motivo}`}</p></div>`).join("");
   el.innerHTML=h+'<span class="toast" id="qMsg" role="status" hidden></span>';el.hidden=!h;pintarTips(id);
 }
+/* ---------- «este prospecto ya es cliente»: unir con la ficha del cliente de SAP ---------- */
+function unirBlock(id){const c=cli(id),el=$("fUnir");
+  if(!c||c.tipo!=="Prospecto"||!puedeAtender(c)){el.hidden=true;el.innerHTML="";return}
+  el.innerHTML=`<details id="uDet" style="min-width:0"><summary class="lnk" style="cursor:pointer;font-weight:600;white-space:normal">¿Este prospecto ya es cliente de Tersa? Únelo con su ficha</summary>
+    <div style="display:grid;gap:10px;margin-top:10px"><div class="hint">Pasa cuando el cliente está en SAP con su razón social y aquí aparece con su nombre comercial. Busca el cliente por nombre, razón social o código SAP.</div>
+    <input class="txt" id="uQ" type="search" placeholder="Ej. Click Mobility, C017147…" aria-label="Buscar cliente para unir" autocomplete="off">
+    <div id="uRes" style="display:grid;gap:8px"></div><span class="toast" id="uMsg" role="status" hidden></span></div></details>`;
+  el.hidden=false;let tm;
+  $("uQ").oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const q=$("uQ").value.trim(),r=$("uRes");if(q.length<3){r.innerHTML="";return}
+    const{data,error}=await SB.rpc("buscar_cliente_unir",{q});if(error){r.innerHTML=`<span class="hint">No se pudo buscar: ${esc(error.message)}</span>`;return}
+    r.innerHTML=data.length?data.map(x=>`<div class="hi" style="--c:var(--st-vis)"><div class="hi-h"><span><b>${esc(x.empresa)}</b></span><span>${esc(x.tipo)}</span></div>
+      <p>${[x.razon_social&&x.razon_social!==x.empresa?esc(x.razon_social):"",x.codigo_erp,x.id,x.ciudad,"Sucursal "+x.sucursal,x.cuenta?"Cuenta "+esc(x.cuenta):""].filter(Boolean).join(" · ")}</p>
+      <div class="acts"><button class="btn" type="button" data-unir="misma" data-cli="${x.id}">Es el mismo lugar: unir fichas</button><button class="btn" type="button" data-unir="sede" data-cli="${x.id}">Es otra sede de este cliente</button></div></div>`).join(""):'<span class="hint">No encontré clientes con ese nombre o código.</span>'},350)}}
+async function unirAccion(b){const id=$("ficha").dataset.cli,p=cli(id),modo=b.dataset.unir,dest=b.dataset.cli,m=$("uMsg");
+  const t=modo==="misma"?`Todo lo de «${p.nombre}» (visitas, cotizaciones, condiciones, ubicación…) pasa a la ficha del cliente y esta ficha de prospecto desaparece. ¿Continuar?`
+    :`«${p.nombre}» queda como otra sede del cliente, con su propia ubicación y sucursal, en la misma cuenta multisede. ¿Continuar?`;
+  if(!confirm(t))return;
+  $("fUnir").querySelectorAll("button,input").forEach(x=>x.disabled=true);
+  const{data,error}=await SB.rpc("unir_prospecto",{prospecto:id,cliente:dest,modo});
+  if(error){$("fUnir").querySelectorAll("button,input").forEach(x=>x.disabled=false);m.textContent="No se unió: "+error.message;m.style.color="var(--st-esc)";m.hidden=false;return}
+  await recargar();
+  if(cli(data)){abrir(data)}else cerrar();
+  snack(modo==="misma"?"✓ Fichas unidas: ahora es un solo cliente.":"✓ Listo: quedó como sede del cliente, en la misma cuenta.")}
 /* ---------- acciones de regional sobre clientes escalados ---------- */
 const esRegional=()=>YO&&["regional","admin","telemarketing"].includes(YO.rol);
 function regBlock(id){
@@ -2468,7 +2494,7 @@ async function regAccion(a){
   if(a==="pin"||a==="pin-no"){$("fReg").querySelectorAll("button,select").forEach(b=>b.disabled=true);
     const{error}=await SB.rpc(a==="pin"?"corregir_ubicacion":"rechazar_ubicacion",{cliente:id});
     if(error){regBlock(id);const m2=$("rMsg");m2.textContent="No se guardó: "+error.message;m2.style.color="var(--st-esc)";m2.hidden=false;return}
-    await recargar(id);const t=$("toast");t.textContent=a==="pin"?"Ubicación corregida con la del check-in del gerente.":"Se queda la ubicación actual.";t.style.color="var(--st-vis)";t.hidden=false;return}
+    await recargar(id);okReg(a==="pin"?"✓ Ubicación corregida con la del check-in del gerente.":"✓ Se queda la ubicación actual.");return}
   if(a==="lista"){cambios={...base,estatus:"asignado",asignado_en:HOY};msg=`Regresó a la lista de ${c.suc.g}.`}
   else if(a==="cartera"){cambios={...base,estatus:"disponible",asignado_en:null};msg="Regresó a la cartera; se volverá a asignar más adelante."}
   else{const dest=SUC.find(x=>x.id===$("rSuc").value);if(!dest)return;
@@ -2477,8 +2503,11 @@ async function regAccion(a){
   $("fReg").querySelectorAll("button,select").forEach(b=>b.disabled=true);
   const{error}=await SB.from("clientes").update(cambios).eq("id",id);
   if(error){regBlock(id);const m2=$("rMsg");m2.textContent="No se guardó: "+error.message;m2.style.color="var(--st-esc)";m2.hidden=false;return}
-  await recargar(id);const t=$("toast");t.textContent=msg;t.style.color="var(--st-vis)";t.hidden=false;
+  await recargar(id);okReg(a==="mover"?"✓ Transferencia realizada con éxito. "+msg:"✓ "+msg);
 }
+// confirmación a la vista en el bloque de regional (el aviso de abajo de la ficha no se ve)
+function okReg(t){snack(t);const m=$("rMsg");if(m&&!$("ficha").hidden&&cli($("ficha").dataset.cli)){m.textContent=t;m.style.color="var(--st-vis)";m.hidden=false}
+  else if(!$("ficha").hidden)cerrar()}
 let docCola=Promise.resolve();
 async function cotAccion(a){
   const id=$("ficha").dataset.cli,q=COTS.find(x=>x.cli===id&&x.estado==="abierta");
@@ -2504,6 +2533,7 @@ async function cotAccion(a){
 document.addEventListener("click",e=>{
   const qa=e.target.closest("[data-cot]");if(qa){cotAccion(qa.dataset.cot);return}
   const ra=e.target.closest("[data-reg]");if(ra){regAccion(ra.dataset.reg);return}
+  const un=e.target.closest("[data-unir]");if(un){unirAccion(un);return}
   const st=e.target.closest("[data-st]");if(st){const k=st.dataset.st,on=visibles.has(k);on?visibles.delete(k):visibles.add(k);st.setAttribute("aria-pressed",!on);render();return}
   const ct=e.target.closest("[data-ct]");if(ct){carT=ct.dataset.ct;filtroT="todos";mostrar=10;render();return}
   const ft=e.target.closest("[data-ft]");if(ft){filtroT=ft.dataset.ft;mostrar=10;render();return}
@@ -2616,7 +2646,7 @@ $("form").addEventListener("change",actualizarForm);
 // ubicación del celular al guardar (opcional: si la niega o no hay señal, se guarda sin ella)
 const ubic=()=>new Promise(ok=>{if(!navigator.geolocation)return ok(null);
   navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),()=>ok(null),{enableHighAccuracy:true,timeout:10000,maximumAge:0})});
-async function recargar(id){await cargar();render();if(id&&!$("ficha").hidden){const c=cli(id);if(c){$("fChip").innerHTML=chip(c.st);resBlock(id);historial(id);credBlock(id);cotBlock(id);regBlock(id)}}}
+async function recargar(id){await cargar();render();if(id&&!$("ficha").hidden){const c=cli(id);if(c){$("fChip").innerHTML=chip(c.st);resBlock(id);historial(id);credBlock(id);cotBlock(id);regBlock(id);unirBlock(id)}}}
 const promMin=a=>{a=a.filter(x=>x.dur!=null);return a.length?Math.round(a.reduce((s,x)=>s+x.dur,0)/a.length):null};
 const hora=d=>new Date(d).toLocaleTimeString("es-MX",{hour:"numeric",minute:"2-digit"});
 const vtTxt=nv=>({en_sitio:` Verificada en sitio (a ${mts(nv&&nv.distancia_m)}).`,ubicacion_nueva:" Guardamos tu ubicación como la del cliente.",pin_reportado:" Quedó sin verificar y avisamos a tu regional para corregir la ubicación."}[nv&&nv.verificacion]||"");
